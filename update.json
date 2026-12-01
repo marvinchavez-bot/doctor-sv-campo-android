@@ -1,8 +1,7 @@
 {
-  "versionName": "1.0.0.8",
-  "versionCode": 36,
-  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v1.0.0.8/DoctorSV-Campo-1.0.0.8.apk",
-  "sha256": "86de5e1d29f0e6495cb85696336e8f4ab62b277120409b302d1748bef01b7e10",
-  "notes": "GPS: precisión admitida hasta 50 m. Conserva radio de sitios, bloqueo de ubicación simulada, inicio/salida de jornada en sitio, almuerzo libre y cierre anticipado de tracking solo por Admin. Incluye mejoras de filtros y eliminación recuperable."
+  "versionName": "1.0.0.9",
+  "versionCode": 37,
+  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v1.0.0.9/DoctorSV-Campo-1.0.0.9.apk",
+  "sha256": "b3971f26adabd7a5bedcc4953a86e35ac6a340039f781a05121baca919064b9a",
+  "notes": "Corrige la versión mostrada: consulta el paquete Android instalado, sin el texto fijo 1.0.0.1. Conserva GPS hasta 50 m y las reglas de jornada y tracking."
 }
-
