@@ -4,13 +4,13 @@ Descarga la aplicación desde [Releases](https://github.com/marvinchavez-bot/doc
 
 ## Versión actual
 
-- Versión visible: **1.0.0.14**.
-- Código interno de Android: **42**.
-- [Descargar APK](https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v1.0.0.14/Doctor-SV-Campo-1.0.0.14.apk).
+- Versión visible: **1.0.0.15**.
+- Código interno de Android: **43**.
+- [Descargar APK](https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v1.0.0.15/Doctor-SV-Campo-1.0.0.15.apk).
 
 ## Publicar próximas actualizaciones
 
-1. Compilar la APK con la misma firma y un código interno mayor: 30, 31, etc. La siguiente versión visible puede ser 1.0.0.14.
+1. Compilar la APK con la misma firma y un código interno mayor: 30, 31, etc. La siguiente versión visible puede ser 1.0.0.15.
 2. Crear un nuevo release y adjuntar la APK firmada.
 3. Verificar su descarga y calcular su SHA-256.
 4. Actualizar `update.json` en la rama `main` con `versionName`, `versionCode`, `url`, `sha256` y `notes`.
