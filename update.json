@@ -1,7 +1,7 @@
 {
-  "versionName": "1.0.0.18",
-  "versionCode": 46,
-  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v1.0.0.18/DoctorSV-Campo-1.0.0.18.apk",
-  "sha256": "ffb92898b24a22ac62bc07ab6ca130fcedc6845cf96a226ce4be7c19430bc748",
-  "notes": "Excepción Admin solo para inicio de tracking/jornada, sin límite de 20 minutos y consumida al iniciar. Cierre de emergencia de jornada/tracking solo Admin. Logs de acceso con modelo y Android. Negro puro, encabezado sin doble espacio nativo, Menú visible en web y texto de recuperación separado del aro. Arranque nativo sin login anterior."
+  "versionName": "1.0.0.19",
+  "versionCode": 47,
+  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v1.0.0.19/DoctorSV-Campo-1.0.0.19.apk",
+  "sha256": "043aefa84b205c50ccde06b1d03036007f27f4ad7179baa08aadb5ffccee1a32",
+  "notes": "Lateral con firma y versión debajo de Cerrar sesión, nombre más grande y login sin ejemplos personales. Avisos leídos desaparecen a las24h; sin leer se conservan. Panel compacto, sonido/vibración de alertas y corrección de folios. Búsqueda y selección en un campo y motivos de formularios actualizados desde Admin."
 }
