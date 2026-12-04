@@ -1,7 +1,7 @@
 {
-  "versionName": "1.0.0.14",
-  "versionCode": 42,
-  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v1.0.0.14/DoctorSV-Campo-1.0.0.14.apk",
-  "sha256": "9e3c70e62bce7bcfbbaa34df51700f9a1314047ea3305f588a9c4d8655a16d1f",
-  "notes": "Corrige el error jornada al cerrar sesión y retira la barra inferior del login. Ignora respuestas de la sesión cerrada. Logs con usuario, fecha y hora; actividad reciente y respaldo privado nocturno en Drive. Parte inferior neutra y barra superior azul."
+  "versionName": "1.0.0.15",
+  "versionCode": 43,
+  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v1.0.0.15/DoctorSV-Campo-1.0.0.15.apk",
+  "sha256": "1d2020c10674dd34040f62228f53c25d9f8043d332a1a9a118ddd38b0944dfe8",
+  "notes": "Diseño aprobado DoctorSV Campo: login y arranque con logo vectorial animado; la luz acelera al verificar el acceso. Encabezado, barra inferior y lateral en azul; menú compacto y campana real. Navegación móvil del enlace adaptada a iPhone/Safari, áreas seguras y teclado."
 }
