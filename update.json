@@ -1,7 +1,7 @@
 {
-"versionName": "1.0.0.22",
-  "versionCode": 52,
-  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v1.0.0.22/DoctorSV-Campo-1.0.0.22.apk",
-  "sha256": "dd1b024c10294bce3dd0c313370d86e8bc1c413b20b53bb7fab5e6716524c9bb",
-  "notes": "Logo actual en APK y notificaciones. Avisos con sonido y vibración configurados. Datos de incidencias completos, selectores sin teclado automático y solicitudes de cierre anticipado para Admin. Conserva GPS150m y filtros por servicio/departamento. Consulta de actualizaciones sin caché."
+  "versionName": "1.0.0.23",
+  "versionCode": 53,
+  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v1.0.0.23/DoctorSV-Campo-1.0.0.23.apk",
+  "sha256": "abc119bea94664e03ef567f8d5b03248193652b803f1c253f373a59603c6a10d",
+  "notes": "Nuevo icono Horizonte clínico aprobado para la APK y las notificaciones. Variante monocromática para la barra de estado de Android. Detalle de incidencias sin preguntas duplicadas ni metadatos de importación. Conserva las funciones y correcciones anteriores."
 }
