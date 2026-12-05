@@ -5,7 +5,7 @@ Descarga la aplicación desde [Releases](https://github.com/marvinchavez-bot/doc
 ## Versión actual
 
 - Versión visible: **1.0.0.21**.
-- Código interno de Android: **49**.
+- Código interno de Android: **51**.
 - [Descargar APK](https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v1.0.0.21/Doctor-SV-Campo-1.0.0.21.apk).
 
 ## Publicar próximas actualizaciones
