@@ -4,13 +4,13 @@ Descarga la aplicación desde [Releases](https://github.com/marvinchavez-bot/doc
 
 ## Versión actual
 
-- Versión visible: **1.0.0.25**.
-- Código interno de Android: **55**.
-- [Descargar APK](https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v1.0.0.25/Doctor-SV-Campo-1.0.0.25.apk).
+- Versión visible: **1.0.0.28**.
+- Código interno de Android: **58**.
+- [Descargar APK](https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v1.0.0.28/DoctorSV-Campo-1.0.0.28.apk).
 
 ## Publicar próximas actualizaciones
 
-1. Compilar la APK con la misma firma y un código interno mayor: 30, 31, etc. La siguiente versión visible puede ser 1.0.0.25.
+1. Compilar la APK con la misma firma y un código interno mayor: 59, 60, etc. La siguiente versión visible puede ser 1.0.0.29.
 2. Crear un nuevo release y adjuntar la APK firmada.
 3. Verificar su descarga y calcular su SHA-256.
 4. Actualizar `update.json` en la rama `main` con `versionName`, `versionCode`, `url`, `sha256` y `notes`.
@@ -19,3 +19,13 @@ Descarga la aplicación desde [Releases](https://github.com/marvinchavez-bot/doc
 Las instalaciones anteriores reciben el anuncio inicial desde el servidor de la app. No se debe retroceder el código interno aunque cambie la numeración visible.
 
 Este repositorio distribuye instaladores. Las claves de firma, contraseñas, datos del personal y credenciales del servidor se conservan fuera de GitHub.
+
+
+## Compatibilidad
+
+La versión 28 conserva la firma de las versiones 26 y 27 y se instala encima. Las versiones 25 o anteriores usan otra firma y requieren migración manual: sincronizar todos los envíos pendientes antes de desinstalar.
+
+## Cambios de la versión 28
+
+Total de horas por horario, saldo de permisos calculado con aprobados y reservas pendientes/preaprobadas, datos de revisión e interfaz local actualizada. Consultas de avisos más ligeras. Para recibir preaprobaciones en un teléfono de Admin o Monitoreo, iniciar sesión con ese rol y habilitar las notificaciones.
+
