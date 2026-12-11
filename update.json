@@ -1,7 +1,7 @@
 {
-  "versionName": "1.0.0.25",
-  "versionCode": 55,
-  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v1.0.0.25/DoctorSV-Campo-1.0.0.25.apk",
-  "sha256": "c42c770f52efabf85aa2f3aee33f97969417a5dfa7e1cb1480130ce1847b613f",
-  "notes": "Recorridos sin resumen de puntos de parada. Selección de la lectura reciente más precisa para agilizar la marcación y mejorar la posición inicial. Conserva GPS250m, recuperación de señal y menú Solicitar cierre."
+  "versionName": "1.0.0.28",
+  "versionCode": 58,
+  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v1.0.0.28/DoctorSV-Campo-1.0.0.28.apk",
+  "sha256": "17cc625df7e8c6208be1585156ffba7b7831783d97020f29c6e3a7a90f6eb68c",
+  "notes": "Permisos: total de horas calculado por horario, saldo canónico con aprobados y reservas, datos de revisión e interfaz local actualizada. Avisos con consulta ligera. Misma firma que 1.0.0.26 y 1.0.0.27. Desde la versión 25 o anteriores requiere migración manual de firma; sincronizar envíos pendientes antes de desinstalar."
 }
