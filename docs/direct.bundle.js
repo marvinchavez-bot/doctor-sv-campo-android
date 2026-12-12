@@ -4130,6 +4130,17 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
     }
     return { ...r, rows: r.vivos || [], archivoPendiente: !archiveReady() };
   }
+  async function hybridAll(tipo, usuario, desde, hasta, clave = null) {
+    const rows = /* @__PURE__ */ new Map();
+    let archivoPendiente = false;
+    for (let pagina = 0; pagina < 200; pagina++) {
+      const r = await hybrid(tipo, usuario, desde, hasta, clave, pagina);
+      archivoPendiente ||= r.archivoPendiente === true;
+      for (const row of r.rows || []) rows.set(String(row.clave ?? row.datos?.id ?? row.datos?.folio), row);
+      if (!r.puede_haber_mas) return { ...r, rows: [...rows.values()], archivoPendiente };
+    }
+    throw Error("El historial supera el rango disponible. Reduce las fechas para consultar todos los registros.");
+  }
   async function hydrate(s, data) {
     const d = data.p_datos || {};
     const detail = data.p_accion === "incidentDetail" ? s.incidencias?.find((i) => i.folio === d.id) : null;
@@ -4140,7 +4151,7 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
     for (const [table, type] of Object.entries(map)) {
       if (!s[table] && !["RUTAS_GPS"].includes(type)) continue;
       if (table === "tracking_rutas_diarias" && !["adminLive", "hubTrack", "trackPoints"].includes(data.p_accion)) continue;
-      const r = await hybrid(type, user, day, d.to || d.end || d.date || day, type === "INCIDENCIAS" && detail ? detail.folio : null);
+      const r = await hybridAll(type, user, day, d.to || d.end || d.date || day, type === "INCIDENCIAS" && detail ? detail.folio : null);
       if (type === "RUTAS_GPS") {
         const sessions = s.tracking_sesiones || [], sid = sessions.find((t) => t.personal_id === user)?.id;
         if (!sid) continue;
@@ -4439,7 +4450,7 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
     }
     return call(data);
   }
-  window.DoctorDirect = { rpc, dispatch, bridge: legacyBridge, hybrid, archiveReady, bridgeArchive, setToken, uploadEvidence, getCatalog: () => catalogs || rawSnapshots.get("boot"), planner: runPlanner, clearCache: () => {
+  window.DoctorDirect = { rpc, dispatch, bridge: legacyBridge, hybrid, hybridAll, archiveReady, bridgeArchive, setToken, uploadEvidence, getCatalog: () => catalogs || rawSnapshots.get("boot"), planner: runPlanner, clearCache: () => {
     cache.clear();
     requestEpoch++;
   }, CONFIG };
