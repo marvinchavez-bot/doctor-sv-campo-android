@@ -254,7 +254,7 @@
   var md5 = /* @__PURE__ */ createHasher(() => new MD5());
 
   // work/parte4-web/source/config.mjs
-  var CONFIG = Object.freeze({ supabaseUrl: "https://ypkfumskgcdfhofzjjbm.supabase.co", publishableKey: "sb_publishable_YqFXER7HccI5MkP3Mzw00g_4YNcsCwg", archiveUrl: "", webVersion: "1.29" });
+  var CONFIG = Object.freeze({ supabaseUrl: "https://ypkfumskgcdfhofzjjbm.supabase.co", publishableKey: "sb_publishable_YqFXER7HccI5MkP3Mzw00g_4YNcsCwg", archiveUrl: "", webVersion: "1.0.0.29" });
 
   // work/parte4-web/source/legacy/consultas-ligeras52.mjs
   var values = /* @__PURE__ */ new Map();

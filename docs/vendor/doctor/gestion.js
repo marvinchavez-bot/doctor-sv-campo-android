@@ -1,4 +1,4 @@
-globalThis.APP_VERSION=Object.freeze({name:"1.29",code:59,date:"2026-12-12"});
+globalThis.APP_VERSION=Object.freeze({name:"1.0.0.29",code:60,date:"2026-12-12"});
 let isManagementSession=state?.user?.accessRole==='gerencia';
 const managementViews=new Set(['home','personalDashboard','hubPeople','miDashboard','equipo','hubMap','hubTrack','adminTracking','tracking','staffHistory','rutas','fieldReport','sitios','formularios','hubHome','incidencias','hubHistory','hubAnalytics','reportes','registros','hubMarks','adminAttendance','jornada','hubApprovals','hubPermits','adminPermissions','permisos','ejecutivo','operaciones']);
 async function managementRequest(action,data={}){return window.DoctorDirect.dispatch(action,token,data);}

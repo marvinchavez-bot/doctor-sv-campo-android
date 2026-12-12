@@ -5,7 +5,7 @@ const bootstrap=fs.readFileSync(path.join(root,'ui/native-bootstrap.js'),'utf8')
 let html=fs.readFileSync(path.join(out,'index.html'),'utf8');
 html=html.replace('<head>','<head><script>'+bootstrap+'</script>');
 html=html.replace('<script>window.doctorSessionStore=sessionStorage;</script>','');
-html=html.replace(/\b1\.0\.0\.(?:21|25|26|27|28)\b/g,'1.29');
+html=html.replace(/\b(?:1\.0\.0\.(?:21|25|26|27|28)|1\.29)\b/g,'1.0.0.29');
 fs.writeFileSync(path.join(out,'index.html'),html);
 fs.appendFileSync(path.join(out,'panel-p4.js'),'\n'+field);
 let client=fs.readFileSync(path.join(out,'vendor/doctor/gestion.js'),'utf8').replace(/\r\n/g,'\n');
@@ -19,4 +19,4 @@ let planner=fs.readFileSync(path.join(out,'vendor/doctor/planner.js'),'utf8');
 planner=planner.replace("if(!s.dbid){status.textContent='Obteniendo ubicación…';", "if(false){status.textContent='Obteniendo ubicación…';");
 fs.writeFileSync(path.join(out,'vendor/doctor/planner.js'),planner);
 const bad=[];function scan(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);if(e.isDirectory())scan(p);else if(/\.(js|html)$/.test(p)&&/https:[^\s'"<>]*\/functions\/v1\//.test(fs.readFileSync(p,'utf8')))bad.push(path.relative(out,p));}}scan(out);if(bad.length)throw Error('Endpoint Edge en assets: '+bad.join(','));
-console.log('Assets Android 1.29 preparados; sin endpoints Edge y sin sondeos duplicados de un segundo.');
+console.log('Assets Android 1.0.0.29 preparados; sin endpoints Edge y sin sondeos duplicados de un segundo.');
