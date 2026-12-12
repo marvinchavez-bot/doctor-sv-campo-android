@@ -1,0 +1,37 @@
+package sv.doctor.campo;
+import android.app.*;import android.content.*;import android.content.pm.ServiceInfo;import android.location.*;import android.os.*;import androidx.core.content.ContextCompat;import androidx.work.WorkManager;import com.google.android.gms.location.*;import java.time.Instant;import java.util.UUID;import java.util.concurrent.*;import org.json.*;
+
+/** One fused subscription, one 180-second uploader, a durable acknowledgement-based queue. */
+public class TrackingService extends Service {
+ static volatile boolean capturing=false;private TrackStore store;private FusedLocationProviderClient fused;private LocationManager manager;private ScheduledExecutorService network;private ScheduledFuture<?> heartbeat;private volatile boolean stopping=false,settingsReady=false;private long acceptedAt=0;private Location last;private long locationGeneration=0;
+ private final Handler main=new Handler(Looper.getMainLooper());
+ private final BroadcastReceiver receiver=new BroadcastReceiver(){public void onReceive(Context c,Intent i){settingsReady=false;if(!gpsEnabled()){stopGps();update("GPS apagado: reactiva la ubicación de alta precisión");}else checkAndStart();}};
+ private final LocationCallback callback=new LocationCallback(){public void onLocationResult(LocationResult result){if(result==null)return;for(Location l:result.getLocations())capture(l);}};
+ @Override public void onCreate(){super.onCreate();store=new TrackStore(this);manager=(LocationManager)getSystemService(LOCATION_SERVICE);fused=LocationServices.getFusedLocationProviderClient(this);network=Executors.newSingleThreadScheduledExecutor();getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("tracking","Tracking GPS en curso",NotificationManager.IMPORTANCE_LOW));IntentFilter f=new IntentFilter(LocationManager.PROVIDERS_CHANGED_ACTION);f.addAction(LocationManager.MODE_CHANGED_ACTION);ContextCompat.registerReceiver(this,receiver,f,ContextCompat.RECEIVER_NOT_EXPORTED);}
+ @Override public int onStartCommand(Intent intent,int flags,int startId){if(Build.VERSION.SDK_INT>=29)startForeground(51,notification("Preparando tracking GPS…"),ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);else startForeground(51,notification("Preparando tracking GPS…"));
+  try{JSONObject c=store.config();if(c==null){shutdown();return START_NOT_STICKY;}stopping=c.has("stoppedAt")||intent!=null&&"STOP".equals(intent.getAction());
+   if(stopping){store.requestStop();stopGps();if(heartbeat!=null)heartbeat.cancel(false);WorkManager.getInstance(this).cancelUniqueWork("DoctorSVTracking");network.execute(this::flush);return START_NOT_STICKY;}
+   if(intent!=null&&"PAUSE".equals(intent.getAction())){stopGps();update("Comprobando cierre de jornada…");return START_STICKY;}
+   if(heartbeat==null)heartbeat=network.scheduleWithFixedDelay(this::flush,GpsPolicy.HEARTBEAT_INTERVAL_MS,GpsPolicy.HEARTBEAT_INTERVAL_MS,TimeUnit.MILLISECONDS);
+   checkAndStart();if(intent!=null&&"SYNC".equals(intent.getAction()))network.execute(this::flush);
+  }catch(Exception e){store.error(e.getMessage());update("Puntos conservados. Abre la app para revisar tu sesión");}return START_STICKY;
+ }
+ private boolean gpsEnabled(){try{return manager.isProviderEnabled(LocationManager.GPS_PROVIDER);}catch(Exception e){return false;}}
+ @SuppressWarnings("MissingPermission") private void checkAndStart(){if(stopping)return;if(checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)!=android.content.pm.PackageManager.PERMISSION_GRANTED||!gpsEnabled()){stopGps();update("Activa GPS y ubicación precisa para continuar");return;}
+  final long generation=++locationGeneration;com.google.android.gms.location.LocationRequest request=new com.google.android.gms.location.LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY,GpsPolicy.CAPTURE_INTERVAL_MS).setMinUpdateIntervalMillis(GpsPolicy.CAPTURE_INTERVAL_MS).setMinUpdateDistanceMeters(GpsPolicy.MIN_MOVEMENT_METERS).setMaxUpdateDelayMillis(0).build();
+  LocationServices.getSettingsClient(this).checkLocationSettings(new LocationSettingsRequest.Builder().addLocationRequest(request).build()).addOnSuccessListener(r->LocationServices.getSettingsClient(this).isGoogleLocationAccuracyEnabled().addOnSuccessListener(enabled->{if(stopping||generation!=locationGeneration)return;settingsReady=Boolean.TRUE.equals(enabled)&&gpsEnabled();if(!settingsReady){stopGps();update("Reactiva la alta precisión del GPS");return;}if(!capturing){fused.requestLocationUpdates(request,callback,Looper.getMainLooper());capturing=true;store.error("");update("GPS activo · guardado local · envío cada 3 minutos");}})).addOnFailureListener(e->{settingsReady=false;stopGps();store.error("Reactiva GPS de alta precisión desde la app");update(store.error());});
+ }
+ private void capture(Location l){try{if(stopping||!capturing)return;JSONObject c=store.config();if(c==null||c.has("stoppedAt")){stopGps();return;}boolean mock=Build.VERSION.SDK_INT>=31?l.isMock():l.isFromMockProvider();long age=(SystemClock.elapsedRealtimeNanos()-l.getElapsedRealtimeNanos())/1_000_000L;
+  if(!GpsPolicy.acceptable(gpsEnabled(),settingsReady,mock,l.hasAccuracy(),l.getAccuracy(),age))return;long now=SystemClock.elapsedRealtime();if(!GpsPolicy.captureDue(now,acceptedAt,last==null?Float.MAX_VALUE:last.distanceTo(l)))return;
+  // No smoothing or synthetic points: retain the real accepted fix.
+  store.add(new JSONObject().put("id",UUID.randomUUID().toString()).put("lat",l.getLatitude()).put("lng",l.getLongitude()).put("accuracy",l.getAccuracy()).put("at",Instant.ofEpochMilli(l.getTime()).toString()).put("mock",false));last=new Location(l);acceptedAt=now;update("GPS activo · "+store.count()+" puntos pendientes");
+ }catch(Exception e){stopGps();store.error(e.getMessage());update("Captura pausada; puntos conservados. Abre la app");}}
+ private void flush(){try{NativeSender.drain(this);JSONObject c=store.config();if(c==null){main.post(this::shutdown);return;}if(c.has("stoppedAt")){stopping=true;main.post(this::stopGps);PendingPointsWorker.enqueue(this);main.post(this::shutdown);}else update("GPS activo · último envío confirmado");}
+  catch(Exception e){store.error(e.getMessage());update("Sin conexión: puntos conservados para reintentar");if(stopping){PendingPointsWorker.enqueue(this);main.post(this::shutdown);}}}
+ private Notification notification(String text){PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);return new Notification.Builder(this,"tracking").setSmallIcon(R.drawable.ic_doctor).setLargeIcon(NotificationPolicy.brandIcon(this)).setContentTitle("Doctor SV Campo · Tracking").setContentText(text).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true).build();}
+ private void update(String text){getSystemService(NotificationManager.class).notify(51,notification(text));}
+ private void stopGps(){locationGeneration++;fused.removeLocationUpdates(callback);capturing=false;settingsReady=false;}
+ private void shutdown(){stopGps();if(heartbeat!=null){heartbeat.cancel(false);heartbeat=null;}stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();}
+ @Override public void onDestroy(){stopGps();if(heartbeat!=null)heartbeat.cancel(false);network.shutdown();unregisterReceiver(receiver);main.removeCallbacksAndMessages(null);super.onDestroy();}
+ @Override public IBinder onBind(Intent intent){return null;}
+}
