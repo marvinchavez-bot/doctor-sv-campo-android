@@ -4279,6 +4279,11 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
     currentToken = ownToken(token);
     if (data.file && ["form", "hubForm", "permission", "incidentMessage"].includes(action)) data = { ...data, file: await compressLegacyFile(data.file) };
     if (action === "clientLog") return { ok: true, omitido: true };
+    if (action === "lease" && window.DoctorAPK) {
+      const id = Number(String(data.sessionId).replace(/^v2:/, ""));
+      const s = await rpc("doctor_apk_tracking_estado", { p_token: currentToken, p_sesion: id, p_dispositivo: data.deviceId });
+      return { sessionId: "v2:" + id, deviceId: data.deviceId, expires: Date.now() + 16 * 36e5, closed: s.closed === true };
+    }
     if (action === "login") {
       const r2 = await rpc("doctor_directo_login", { p_usuario: data.username, p_password: data.password, p_canal: window.DoctorAPK ? "APK" : "WEB", p_dispositivo: window.DoctorAPK ? window.DoctorAndroid.deviceId() : null, p_info: window.DoctorAPK ? JSON.parse(window.DoctorAndroid.deviceInfo()) : { platform: navigator.platform, userAgent: navigator.userAgent } });
       if (!r2?.ok) throw Error(r2?.error || "Usuario o contrase\xF1a incorrectos");
