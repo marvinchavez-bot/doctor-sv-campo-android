@@ -1,4 +1,4 @@
-globalThis.APP_VERSION=Object.freeze({name:"1.0.0.29",code:60,date:"2026-12-12"});
+globalThis.APP_VERSION=Object.freeze({name:"1.0.0.29",code:61,date:"2026-12-12"});
 let isManagementSession=state?.user?.accessRole==='gerencia';
 const managementViews=new Set(['home','personalDashboard','hubPeople','miDashboard','equipo','hubMap','hubTrack','adminTracking','tracking','staffHistory','rutas','fieldReport','sitios','formularios','hubHome','incidencias','hubHistory','hubAnalytics','reportes','registros','hubMarks','adminAttendance','jornada','hubApprovals','hubPermits','adminPermissions','permisos','ejecutivo','operaciones']);
 async function managementRequest(action,data={}){return window.DoctorDirect.dispatch(action,token,data);}
@@ -3128,12 +3128,11 @@ let webTrackingLast30=null;
 function webCapture30(p){
  if(!state?.track||!p?.coords||!Number.isFinite(p.timestamp))return;
  const point=position(p),age=Date.now()-p.timestamp;
- if(!Number.isFinite(point.lat)||Math.abs(point.lat)>90||!Number.isFinite(point.lng)||Math.abs(point.lng)>180||!Number.isFinite(point.accuracy)||point.accuracy<0||point.accuracy>250||age< -5000||age>30000){updateTrackingStatus('Esperando una ubicación reciente de 250 m de precisión o mejor.');return;}
- if(webTrackingLast30?.session===state.track.ID&&(p.timestamp<=webTrackingLast30.at||p.timestamp-webTrackingLast30.at<10000))return;
+ if(!Number.isFinite(point.lat)||Math.abs(point.lat)>90||!Number.isFinite(point.lng)||Math.abs(point.lng)>180||!Number.isFinite(point.accuracy)||point.accuracy<=0||point.accuracy>60||age< -3000||age>=15000){updateTrackingStatus('Esperando ubicación reciente con precisión de 60 m o mejor.');return;}
+ if(webTrackingLast30?.session===state.track.ID&&(p.timestamp-webTrackingLast30.at<30000||routeDistance({Latitud:webTrackingLast30.lat,Longitud:webTrackingLast30.lng},{Latitud:point.lat,Longitud:point.lng})<20))return;
  if(queue.length>=1000){haltWatch();toast('La cola local alcanzó 1.000 puntos. Conecta internet y sincroniza antes de reanudar.',true);return;}
- webTrackingLast30={session:state.track.ID,at:p.timestamp};lastCapture=Date.now();
+ webTrackingLast30={session:state.track.ID,at:p.timestamp,lat:point.lat,lng:point.lng};lastCapture=Date.now();
  queue.push({...point,mock:false,id:id(),sessionId:state.track.ID});persistQueue();updateTrackingStatus('Captura web activa. Mantén Safari abierto y la pantalla encendida.');
- if(queue.length>=3)void flushQueue().catch(error=>updateTrackingStatus('Pendientes conservados: '+error.message));
 }
 startWatch=async function(...args){
  if(isRealAndroidTracking())return webTrackingStartBefore30(...args);
@@ -3142,7 +3141,7 @@ startWatch=async function(...args){
  if(state.track.Dispositivo_ID&&state.track.Dispositivo_ID!==device)throw Error('Este tracking pertenece a otro dispositivo.');
  if(!navigator.geolocation)throw Error('Abre el enlace en Safari o Chrome y permite Localización.');
  watch=navigator.geolocation.watchPosition(webCapture30,error=>{updateTrackingStatus(gpsError(error));if(error.code===1){haltWatch();toast('Permite Localización para este sitio y vuelve a pulsar Reanudar captura.',true);}},{enableHighAccuracy:true,maximumAge:0,timeout:45000});
- clearInterval(flushTimer);flushTimer=setInterval(()=>{if(queue.length)void flushQueue().catch(error=>updateTrackingStatus('Pendientes conservados: '+error.message));},30000);
+ clearInterval(flushTimer);flushTimer=setInterval(()=>{if(queue.length)void flushQueue().catch(error=>updateTrackingStatus('Pendientes conservados: '+error.message));},180000);
  updateTrackingStatus('Captura web activa. Mantén Safari abierto y la pantalla encendida.');
 };
 haltWatch=function(...args){if(!isRealAndroidTracking()&&watch!==null){navigator.geolocation?.clearWatch(watch);webTrackingLast30=null;}return webTrackingHaltBefore30(...args);};

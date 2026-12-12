@@ -4312,7 +4312,7 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
       return r2;
     }
     if (action === "qaPrepare") return { ok: true };
-    if (window.DoctorAPK && ["mark", "startTrack", "stopTrack"].includes(action)) {
+    if (["mark", "startTrack", "stopTrack"].includes(action)) {
       const datos = action === "mark" ? { gps: data.gps, paso: ["inicio", "inicio_almuerzo", "fin_almuerzo", "fin"][data.step] } : action === "startTrack" ? { gps: data.gps, dispositivo: data.deviceId } : { gps: data.gps, sesion_id: Number(String(data.sessionId).replace(/^v2:/, "")) };
       let payload = { p_token: currentToken, p_accion: action, p_solicitud: data.requestId || crypto.randomUUID(), p_datos: datos };
       let markKey;
@@ -4341,6 +4341,12 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
         return { ok: true, serverTime: r2._server_time || (/* @__PURE__ */ new Date()).toISOString(), jornada: { ID: String(j.id), Fecha: j.fecha, Empleado_ID: j.personal_id, Inicio_Jornada: j.inicio, Inicio_Almuerzo: j.inicio_almuerzo, Fin_Almuerzo: j.fin_almuerzo, Salida: j.fin, Editado_por_Admin: j.editado_por_admin } };
       }
       if (action === "startTrack") return { ID: "v2:" + r2.sesion_id, Inicio: r2.inicio, Dispositivo_ID: data.deviceId, Fin: "" };
+      return r2;
+    }
+    if (action === "appendPoints" && !window.DoctorAPK) {
+      const points = data.points || [], h = createHash("sha256").update(JSON.stringify([data.sessionId, points])).digest("hex"), uuid = [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20, 32)].join("-");
+      const r2 = await rpc("doctor_v2_heartbeat", { p_token: currentToken, p_sesion: Number(String(data.sessionId).replace(/^v2:/, "")), p_dispositivo: data.deviceId, p_solicitud: uuid, puntos_ruta: points.map(({ id, at, lat, lng, accuracy, mock }) => ({ id, at, lat, lng, accuracy, mock: mock === true })) });
+      if (r2.closed) window.dispatchEvent(new CustomEvent("doctorWebTrackingClosed", { detail: { sessionId: data.sessionId } }));
       return r2;
     }
     if (action === "adminLogs") return rpc("doctor_web_auditoria", { p_token: currentToken, ...data });

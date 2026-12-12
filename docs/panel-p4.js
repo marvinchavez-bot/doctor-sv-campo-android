@@ -3,6 +3,8 @@
  const D=window.DoctorDirect;
  const E=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const role=()=>state?.user?.accessRole||state?.user?.role;
+ const mapViews=new Set(['hubMap','hubTrack','adminTracking']);
+ const canMonitorMaps=()=>!window.DoctorAPK&&['admin','monitoreo','gerencia'].includes(role());
  const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/El_Salvador'}).format(new Date());
  const dateInput=v=>v?new Intl.DateTimeFormat('sv-SE',{timeZone:'America/El_Salvador',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(v)).replace(' ','T'):'';
  const formDate=v=>v?new Date(v+'-06:00').toISOString():null;
@@ -20,13 +22,15 @@
  const oldNav=renderNav;
  renderNav=function(...args){const r=oldNav(...args);if(!state?.user)return r;for(const id of ['nav','doctor-rail-nav']){
   const nav=document.getElementById(id);if(!nav)continue;
-  const items=[['p4Marks','Asistencia y jornadas'],...(role()==='admin'?[['p4Logs','Auditoría / Logs']]:[])];
+  if(!canMonitorMaps())for(const b of nav.querySelectorAll('[data-view="hubMap"],[data-view="hubTrack"],[data-view="adminTracking"]'))b.remove();
+  const items=[['p4Marks','Asistencia y jornadas'],...(role()==='admin'?[['p4Logs','Auditoría / Logs']]:[]),...(canMonitorMaps()?[['hubMap','Mapa del personal'],['hubTrack','Tracking y recorridos']]:[])];
   for(const [key,label]of items){if(nav.querySelector('[data-view="'+key+'"]'))continue;const b=document.createElement('button');b.type='button';b.dataset.cmd='nav';b.dataset.view=key;b.textContent=label;nav.append(b);}
  }return r;};
  const originalRender=render;
  render=function(...args){
   clearInterval(personMapTimer);personMapTimer=null;
   if(!state?.user)return originalRender(...args);
+  if(mapViews.has(view)&&!canMonitorMaps()){if(map){map.remove();map=null;}view='home';const r=originalRender(...args);renderNav();return r;}
   if(['p4Logs','p4Marks','hubTrack','adminTracking','hubMap'].includes(view)){
    ++pageGeneration;stopLive();clearInterval(hubTimer);clearInterval(ownMapTimer);hubRequest++;hubEpoch++;viewEpoch++;
    if(map){map.remove();map=null;}
@@ -106,3 +110,27 @@
  const style=document.createElement('link');style.rel='stylesheet';style.href='p4.css';document.head.append(style);
 })();
 
+
+/* Captura web en primer plano: misma ruta y ubicación actual que Android. */
+(function(){
+ if(window.DoctorAPK)return;
+ const D=window.DoctorDirect,field=()=>['visitador','supervisor'].includes(state?.user?.role);
+ let ownMap=null,ownLine=null,ownTimer=null,ownBusy=false,screenLock=null,fieldState=null,fieldStateAt=0;
+ const gpsBefore=getGPS;
+ getGPS=async function(...args){const p=await gpsBefore(...args);if(field()&&(!p||!Number.isFinite(p.accuracy)||p.accuracy<=0||p.accuracy>60||Date.now()-Date.parse(p.at)>=15000))throw Error('Activa Ubicación precisa y vuelve a intentar: se requiere GPS reciente con precisión de 60 m o mejor.');return p;};
+ const apiBefore=api;
+ api=async function(action,data={}){const finish=field()&&action==='mark'&&Number(data.step)===3,wasCapturing=watch!==null;try{if(finish){haltWatch();await flushQueue();data={...data,gps:await getGPS({fresh:true})};}const r=await apiBefore(action,data);if(['mark','startTrack','stopTrack'].includes(action)){fieldState=null;fieldStateAt=0;}if(finish){state.track=null;await flushQueue();}return r;}catch(e){if(finish&&wasCapturing&&state?.track)void startWatch().catch(()=>{});throw e;}};
+ const startBefore=startWatch,haltBefore=haltWatch;
+ startWatch=async function(...args){await startBefore(...args);try{screenLock=await navigator.wakeLock?.request('screen');}catch{}return;};
+ haltWatch=function(...args){if(screenLock){void screenLock.release().catch(()=>{});screenLock=null;}return haltBefore(...args);};
+ const trackingBefore=trackingView;
+ trackingView=function(...args){const html=trackingBefore(...args);return field()?html+'<section class="card"><h2>Mi recorrido de hoy</h2><p>Safari debe permanecer abierto y con la pantalla encendida. Si se suspende la página, la captura puede pausarse.</p><div id="web-field-map" style="height:320px"></div><p id="web-field-map-status" role="status">Cargando recorrido guardado…</p></section>':html;};
+ const paintBefore=jornadaPaintButtons;
+ jornadaPaintButtons=function(status=qaGeoStatus){paintBefore(status);if(!field())return;const j=fieldState?.jornada,started=state?.jornada?.Inicio_Jornada,ended=state?.jornada?.Salida;for(const b of document.querySelectorAll('[data-cmd="mark"]')){const n=Number(b.dataset.step);if(n===3){const time=fieldState?fieldState.puede_finalizar_tiempo:started&&Date.now()+(state.clockOffset||0)-Date.parse(started)>=8*3600000;b.disabled=!started||!!ended||!time||(state.user.role!=='supervisor'&&!/^S00/i.test(state.user.employeeId||'')&&!status?.dentro);}if(n===0)b.disabled=!!started||!state.track||watch===null||!status?.dentro;}};
+ const renderBefore=render;
+ render=function(...args){clearInterval(ownTimer);ownTimer=null;if(ownMap){ownMap.remove();ownMap=null;ownLine=null;}const r=renderBefore(...args);if(field()&&['tracking','jornada'].includes(view)){void refreshField();if(view==='tracking'&&document.getElementById('web-field-map')&&window.L){ownMap=L.map('web-field-map',{preferCanvas:true}).setView([13.78,-88.9],8);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(ownMap);ownLine=L.layerGroup().addTo(ownMap);void ownRoute();ownTimer=setInterval(()=>{if(!document.hidden)void ownRoute();},180000);}}return r;};
+ async function refreshField(){try{D.setToken(token);if(!fieldState||Date.now()-fieldStateAt>180000){fieldState=await D.rpc('doctor_apk_estado',{p_token:token});fieldStateAt=Date.now();if(!fieldState.tracking&&state.track){haltWatch();state.track=null;}}jornadaPaintButtons();}catch(e){updateTrackingStatus(e.message);}}
+ async function ownRoute(){if(ownBusy||!ownMap||!field())return;ownBusy=true;const target=ownMap;try{D.setToken(token);const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/El_Salvador'}).format(new Date()),p=fieldState?.personal_id||state.user.employeeId||state.user.code||state.user.id;const r=await D.rpc('doctor_directo_ruta_dia',{p_token:token,p_usuario:p,p_fecha:day});if(ownMap!==target)return;ownLine.clearLayers();const xy=(r.ruta?.puntos||[]).map(p=>[Number(p.la),Number(p.lo)]);if(xy.length){L.polyline(xy,{color:'#2563eb',weight:4}).addTo(ownLine);L.circleMarker(xy.at(-1),{color:'#0f9d83',radius:7}).bindPopup('Último punto confirmado').addTo(ownLine);ownMap.fitBounds(L.latLngBounds(xy).pad(.15),{maxZoom:16});}document.getElementById('web-field-map-status').textContent=xy.length+' puntos confirmados de hoy.';}catch(e){const n=document.getElementById('web-field-map-status');if(n)n.textContent=e.message;}finally{ownBusy=false;}}
+ window.addEventListener('doctorWebTrackingClosed',e=>{if(state?.track?.ID===e.detail?.sessionId){haltWatch();state.track=null;fieldState=null;updateTrackingStatus('El administrador o el cierre de jornada finalizó este tracking. Los puntos pendientes se conservan hasta confirmarse.');}});
+ document.addEventListener('visibilitychange',()=>{if(!field())return;if(document.hidden){if(queue.length)void flushQueue().catch(()=>{});updateTrackingStatus('La captura web puede pausarse con Safari en segundo plano. Mantén la pantalla encendida.');}else if(state.track){if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;void startWatch().then(()=>flushQueue()).then(()=>refreshField()).catch(e=>updateTrackingStatus(e.message));}});
+})();
