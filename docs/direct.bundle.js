@@ -4075,6 +4075,7 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
         if (!catalogs) {
           catalogs = Object.fromEntries(["sucursales", "departamentos", "formularios", "servicios", "catalogo_servicios", "sitios_verificados"].map((k2) => [k2, r[k2] || []]));
           try {
+            for (const old2 of Object.keys(localStorage)) if (old2.startsWith("doctor.catalog.p5.") && old2 !== k) localStorage.removeItem(old2);
             localStorage.setItem(k, JSON.stringify(catalogs));
           } catch {
           }
