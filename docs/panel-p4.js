@@ -13,7 +13,8 @@
  const colors={Farmacia:'#0f9d83',Laboratorio:'#8b5cf6',Imagenes:'#f59e0b',PROC:'#ec4899',Procedimientos:'#ec4899',ISBM:'#2563eb'};
  const statuses={PENDIENTE:'Pendiente',EN_SEGUIMIENTO:'En seguimiento',REQUIERE_INFO_VISITADOR:'Requiere información del reportante',INFO_ACTUALIZADA_VISITADOR:'Información actualizada por el reportante',ESCALADA_GERENCIA:'Escalada a Gerencia',RESUELTA_GERENCIA:'Resuelta por Gerencia',FINALIZADA:'Finalizada',FINALIZADO:'Finalizada'};
  const getState=()=>state;
- let pageGeneration=0,map=null,mapLayers=null,siteLayer=null,lastLogs=[],logCursor=null,logFilters={},jornadas=[],incView=null;
+ let pageGeneration=0,map=null,mapLayers=null,siteLayer=null,lastLogs=[],logCursor=null,logFilters={},jornadas=[],incView=null,personMapTimer=null;
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='hubMap')void loadActivePeople();});
  window.DoctorP4={getState,role,ready:true,steps,serviceNames,colors,editJourney,openAudit,loadSites,openIncidentP4,drawJourney};
 
  const oldNav=renderNav;
@@ -24,13 +25,14 @@
  }return r;};
  const originalRender=render;
  render=function(...args){
+  clearInterval(personMapTimer);personMapTimer=null;
   if(!state?.user)return originalRender(...args);
-  if(['p4Logs','p4Marks','hubTrack','adminTracking'].includes(view)){
+  if(['p4Logs','p4Marks','hubTrack','adminTracking','hubMap'].includes(view)){
    ++pageGeneration;stopLive();clearInterval(hubTimer);clearInterval(ownMapTimer);hubRequest++;hubEpoch++;viewEpoch++;
    if(map){map.remove();map=null;}
    renderNav();
    if(view==='p4Logs'){if(role()!=='admin'){view='home';return originalRender(...args);}logsPage();}
-   else if(view==='p4Marks')marksPage();else trackingPage();
+   else if(view==='p4Marks')marksPage();else if(view==='hubMap')activePeoplePage();else trackingPage();
    return;
   }
   const r=originalRender(...args);renderNav();return r;
@@ -39,6 +41,9 @@
  const options=()=>'<option value="">Seleccionar personal…</option>'+people().map(p=>{const id=p.Empleado_ID||p.id;return '<option value="'+E(id)+'">'+E(id+' · '+(p.Nombre||p.name||p.nombre||''))+'</option>';}).join('');
  function box(html){document.getElementById('content').innerHTML='<div class="p4-panel">'+html+'</div>';}
  function notice(id,error){const el=document.getElementById(id);if(el){el.textContent=error?.message||String(error||'');el.setAttribute('role','status');}}
+ function activePeoplePage(){box(header('Mapa del personal','Solo tracking activo de hoy · hora de El Salvador · actualización cada 90 segundos.')+'<p id="p4-active-status" role="status">Cargando personal activo…</p><div id="p4-track-map"></div>');map=L.map('p4-track-map',{preferCanvas:true}).setView([13.78,-88.9],8);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(map);mapLayers=L.layerGroup().addTo(map);void loadActivePeople();personMapTimer=setInterval(()=>{if(!document.hidden)void loadActivePeople();},90000);}
+ let activeBusy=false,activeDay=null;
+ async function loadActivePeople(){if(view!=='hubMap'||!map||activeBusy)return;activeBusy=true;const gen=pageGeneration;try{const day=today();if(activeDay!==day){mapLayers.clearLayers();activeDay=day;}D.setToken(token);const r=await D.rpc('doctor_apk_ubicaciones',{p_token:token});if(gen!==pageGeneration||view!=='hubMap')return;mapLayers.clearLayers();for(const p of r.rows||[])L.circleMarker([p.latitud,p.longitud],{radius:7,color:'#0f9d83',fillOpacity:.9}).bindPopup('<strong>'+E(p.usuario_id+' · '+p.nombre)+'</strong><br>Tracking activo<br>Última ubicación: '+E(time(p.fecha))).addTo(mapLayers);notice('p4-active-status',(r.rows||[]).length+' personas con tracking activo · '+(r.fecha||day));}catch(e){if(gen===pageGeneration)notice('p4-active-status',e);}finally{activeBusy=false;}}
  function filters(id,extra=''){return '<form id="'+id+'" class="p4-filters"><label>Personal<select name="personal">'+options()+'</select></label><label>Desde<input type="date" name="desde" value="'+today()+'" required></label><label>Hasta<input type="date" name="hasta" value="'+today()+'" required></label>'+extra+'<button type="submit">Consultar</button></form>';}
  function marksPage(){box(header('Asistencia y jornadas','Horas, ubicaciones y trazabilidad de cambios.')+filters('p4-marks-filter')+'<p id="p4-marks-status"></p><div id="p4-marks-result"></div>');const f=document.getElementById('p4-marks-filter');f.onsubmit=e=>{e.preventDefault();void loadMarks(f);};void loadMarks(f);}
  async function loadMarks(f){const gen=pageGeneration;try{D.setToken(token);const d=new FormData(f),r=await D.rpc('doctor_web_jornadas',{p_token:token,p_personal:d.get('personal')||null,p_desde:d.get('desde'),p_hasta:d.get('hasta')});if(gen!==pageGeneration)return;jornadas=r.rows;document.getElementById('p4-marks-result').innerHTML='<div class="p4-table-wrap"><table><thead><tr><th>Fecha / personal</th>'+stepLabels.map(x=>'<th>'+x+'</th>').join('')+'<th>Total trabajado</th><th>Auditoría</th><th>Acción</th></tr></thead><tbody>'+r.rows.map(j=>'<tr><td>'+E(j.fecha)+'<br><strong>'+E(j.personal_id+' · '+j.nombre)+'</strong></td>'+[j.inicio,j.inicio_almuerzo,j.fin_almuerzo,j.fin].map(v=>'<td>'+E(time(v))+'</td>').join('')+'<td>'+E(Number(j.total_horas_trabajadas||0).toFixed(2))+' h</td><td>'+editBadge(j)+'</td><td>'+(role()==='admin'?'<button type="button" data-p4-edit="'+j.id+'">Editar horas de marcaje</button>':'—')+'</td></tr>').join('')+'</tbody></table></div>';notice('p4-marks-status',r.rows.length+' jornadas'+(r.puede_haber_mas?' · Ajusta el rango para ver más resultados.':''));}catch(e){notice('p4-marks-status',e);}}
@@ -65,12 +70,13 @@
  }
  async function loadTracking(){const form=document.getElementById('p4-track-filter');if(!form)return;const data=new FormData(form),id=data.get('personal'),day=data.get('fecha'),gen=pageGeneration;if(!id)return;try{D.setToken(token);let r=await D.rpc('doctor_directo_ruta_dia',{p_token:token,p_usuario:id,p_fecha:day});let points=r.ruta?.puntos||[];
  if(day<new Date(Date.now()-7*86400000).toISOString().slice(0,10)){const h=await D.hybrid('RUTAS_GPS',id,day,day);const all=new Map(points.map(p=>[[p.t,p.la,p.lo].join('|'),p]));for(const row of h.rows)for(const p of row.datos?.puntos||[])all.set([p.t,p.la,p.lo].join('|'),p);points=[...all.values()].sort((a,b)=>a.t-b.t);}
- const j=await D.rpc('doctor_web_jornadas',{p_token:token,p_personal:id,p_desde:day,p_hasta:day});if(gen!==pageGeneration)return;jornadas=j.rows;drawJourney(points,j.rows[0]);notice('p4-track-status',points.length+' puntos guardados · '+id+' · '+day+(day<new Date(Date.now()-7*86400000).toISOString().slice(0,10)&&!D.archiveReady()?' · Archivo de Drive pendiente de publicación.':''));
+ const j=await D.rpc('doctor_web_jornadas',{p_token:token,p_personal:id,p_desde:day,p_hasta:day});if(gen!==pageGeneration)return;jornadas=j.rows;drawJourney(points,j.rows[0],r.sesiones||[]);notice('p4-track-status',points.length+' puntos guardados · '+id+' · '+day+(day<new Date(Date.now()-7*86400000).toISOString().slice(0,10)&&!D.archiveReady()?' · Archivo de Drive pendiente de publicación.':''));
  }catch(e){notice('p4-track-status',e);}}
- function drawJourney(points,j){mapLayers.clearLayers();const coords=points.map(p=>[Number(p.la),Number(p.lo)]).filter(p=>p.every(Number.isFinite));if(coords.length)L.polyline(coords,{color:'#2563eb',weight:4}).addTo(mapLayers);
+ function drawJourney(points,j,sessions=[]){mapLayers.clearLayers();const coords=points.map(p=>[Number(p.la),Number(p.lo)]).filter(p=>p.every(Number.isFinite));if(coords.length)L.polyline(coords,{color:'#2563eb',weight:4}).addTo(mapLayers);
+ for(const s of sessions)for(const [k,label,c]of [['inicio','Inicio de tracking','#059669'],['fin','Fin de tracking','#ef4444']]){const p=s['ubicacion_'+k];if(!s[k]||!p)continue;const la=Number(p.lat??p.latitud),lo=Number(p.lng??p.longitud);if(!Number.isFinite(la)||!Number.isFinite(lo))continue;const xy=[la,lo];L.circleMarker(xy,{radius:9,color:c,fillOpacity:.8,weight:3}).bindPopup('<strong>'+label+'</strong><br>'+E(time(s[k]))).addTo(mapLayers);coords.push(xy);}
  const ks=['inicio','inicio_almuerzo','fin_almuerzo','fin'];const pinColors=['#059669','#f59e0b','#8b5cf6','#ef4444'];
  for(let i=0;i<ks.length;i++){const p=j?.ubicaciones?.[ks[i]];if(!p||!Number.isFinite(Number(p.lat))||!Number.isFinite(Number(p.lng)))continue;const xy=[Number(p.lat),Number(p.lng)];L.marker(xy,{icon:L.divIcon({className:'p4-pin',html:'<span style="background:'+pinColors[i]+'">'+(i+1)+'</span>',iconSize:[28,34],iconAnchor:[14,34]})}).bindPopup('<strong>'+stepLabels[i]+'</strong><br>'+E(time([j.inicio,j.inicio_almuerzo,j.fin_almuerzo,j.fin][i]))).addTo(mapLayers);coords.push(xy);}
- if(coords.length)map.fitBounds(L.latLngBounds(coords).pad(.15),{maxZoom:16});const box=document.getElementById('p4-track-jornada');box.innerHTML=j?'<section class="card"><h3>Jornada</h3>'+hoursHtml(Object.fromEntries(steps.map((k,i)=>[k,[j.inicio,j.inicio_almuerzo,j.fin_almuerzo,j.fin][i]])))+editBadge(j)+(role()==='admin'?'<button data-p4-edit="'+j.id+'">Editar horas de marcaje</button>':'')+'</section>':'<p>No hay jornada registrada para esta fecha.</p>';}
+ if(coords.length)map.fitBounds(L.latLngBounds(coords).pad(.15),{maxZoom:16});const box=document.getElementById('p4-track-jornada');box.innerHTML=(j?'<section class="card"><h3>Jornada</h3>'+hoursHtml(Object.fromEntries(steps.map((k,i)=>[k,[j.inicio,j.inicio_almuerzo,j.fin_almuerzo,j.fin][i]])))+editBadge(j)+(role()==='admin'?'<button data-p4-edit="'+j.id+'">Editar horas de marcaje</button>':'')+'</section>':'<p>No hay jornada registrada para esta fecha.</p>')+(sessions.length?'<section class="card"><h3>Registro de tracking</h3>'+sessions.map(s=>'<p><strong>Inicio:</strong> '+E(time(s.inicio))+'<br><strong>Fin:</strong> '+E(s.fin?time(s.fin):'Sin finalizar')+'</p>').join('')+'</section>':'');}
  const originalDetail=detail;
  detail=async function(table,id,...args){if(table==='Marcaciones'){await editJourneyDetails(id);return;}return originalDetail(table,id,...args);};
  async function editJourneyDetails(id){D.setToken(token);const r=await D.rpc('doctor_web_jornadas',{p_token:token,p_jornada:Number(String(id).replace(/^v2:/,''))});const j=r.rows[0];if(!j)return originalDetail('Marcaciones',id);jornadas=r.rows;showModal('Detalle de jornada','<p>'+E(j.personal_id+' · '+j.nombre)+'</p>'+hoursHtml(Object.fromEntries(steps.map((k,i)=>[k,[j.inicio,j.inicio_almuerzo,j.fin_almuerzo,j.fin][i]])))+editBadge(j)+(role()==='admin'?'<button data-p4-edit="'+j.id+'">Editar horas de marcaje</button>':''));}
