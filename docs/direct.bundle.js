@@ -1,148 +1,4 @@
 (() => {
-  // work/parte4-web/source/config.mjs
-  var CONFIG = Object.freeze({ supabaseUrl: "https://ypkfumskgcdfhofzjjbm.supabase.co", publishableKey: "sb_publishable_YqFXER7HccI5MkP3Mzw00g_4YNcsCwg", archiveUrl: "", webVersion: "2026.12.11-P4" });
-
-  // work/parte4-web/source/legacy/consultas-ligeras52.mjs
-  var values = /* @__PURE__ */ new Map();
-  var pending = /* @__PURE__ */ new Map();
-  async function routeRevision52(key, load, now = Date.now) {
-    const old = values.get(key);
-    if (old && now() < old.until) return { ...old.value };
-    if (pending.has(key)) return { ...await pending.get(key) };
-    const task = Promise.resolve().then(load).then((value) => {
-      if (!value || typeof value.version !== "string") throw Error("Versi\xF3n de ruta inv\xE1lida");
-      if (values.size >= 256) values.delete(values.keys().next().value);
-      const safe = { version: value.version };
-      values.set(key, { value: safe, until: now() + 6e4 });
-      return safe;
-    }).finally(() => pending.delete(key));
-    pending.set(key, task);
-    return { ...await task };
-  }
-
-  // work/parte4-web/source/legacy/permiso-confirmacion.mjs
-  async function confirmarPermisoInterfaz(receipt, { request: request2, p_clave, tables: tables2, snap, type, data }) {
-    if (!receipt || typeof receipt.folio !== "string" || !/^PER-[A-Z0-9-]+-\d+$/.test(receipt.folio) || !receipt.estado)
-      throw Error("El servidor no confirm\xF3 el permiso. Conserva el env\xEDo e intenta nuevamente.");
-    try {
-      const next = await request2("doctor_v2_interfaz_datos", { p_clave, p_accion: "detail", p_datos: { table: "Permisos_RRHH", id: receipt.folio } });
-      const row = tables2(next).Permisos_RRHH.find((p) => p.Folio === receipt.folio);
-      if (row) return row;
-    } catch {
-    }
-    return {
-      Folio: receipt.folio,
-      Folio_Personal: receipt.folio,
-      Estado: receipt.estado,
-      Total_Tiempo: receipt.cantidad,
-      Unidad: receipt.unidad,
-      Empleado_ID: snap.actor.personal_id,
-      Tipo_Permiso: type.nombre,
-      Permiso_Codigo: type.codigo,
-      Fecha_Inicio: data.startDate,
-      Fecha_Fin: data.endDate,
-      Hora_Inicio: data.startTime,
-      Hora_Fin: data.endTime,
-      _confirmado: true
-    };
-  }
-
-  // work/parte4-web/source/legacy/incidencia-presentacion.mjs
-  var fieldKey = (value) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-  var fieldAliases = { DIRECCIONDECORREOELECTRONICO: "EMAILCONTACTO", CORREOELECTRONICO: "EMAILCONTACTO", CORREODECONTACTO: "EMAILCONTACTO", MOTIVOAUTOMATICODELAALERTA: "MOTIVOALERTA", MOTIVODEALERTA: "MOTIVOALERTA", ACCIONTOMADA: "ACCIONTOMADASITIO", ACCIONTOMADAENELSITIO: "ACCIONTOMADASITIO", ACCIONREALIZADA: "ACCIONREALIZADASITIO", ACCIONREALIZADAENSITIO: "ACCIONREALIZADASITIO", RESPONSABLEDELSEGUIMIENTO: "RESPONSABLESEGUIMIENTO", CUENTACONTICKETDECALLCENTER: "CUENTATICKETCALLCENTER", DETICKET: "NUMTICKET", TICKETCALLCENTER: "NUMTICKET", HORADEAPERTURA: "HORAAPERTURA", PERSONASENESPERASINSILLASINTERNAS: "PERSONASESPERASINSILLAS", PERSONASENESPERAFUERADESUCURSAL: "PERSONASESPERAFUERA", OTROQUEAFECTELAATENCION: "OTROAFECTEATENCION", OTROQUEDETENGAOPONGAENRIESGOLAOPERACION: "OTRORIESGOOPERACION", PACIENTESENFILAEXTERNADOCTORSV: "PACIENTESFILAEXTERNADOCTORSV", PACIENTESENSALADOCTORSV: "PACIENTESSALADOCTORSV", CUANTASRECEPCIONESDOCTORSV: "RECEPCIONESDOCTORSV", PACIENTESCONSOBREAYUNO: "PACIENTESSOBREAYUNO", TIEMPODEESPERA: "TIEMPOESPERAMINUTOS" };
-  var fieldLabels = { FECHA: "Fecha", HORA: "Hora", EMAILCONTACTO: "Correo de contacto", COMENTARIOBREVE: "Comentario breve", MOTIVOALERTA: "Motivo de alerta", ACCIONTOMADASITIO: "Acci\xF3n tomada en el sitio", ACCIONREALIZADASITIO: "Acci\xF3n realizada en el sitio", RESPONSABLESEGUIMIENTO: "Responsable del seguimiento", CUENTATICKETCALLCENTER: "\xBFCuenta con ticket de Call Center?", NUMTICKET: "N\xFAmero de ticket", HORAAPERTURA: "Hora de apertura", PERSONASESPERASINSILLAS: "Personas en espera sin sillas", PERSONASESPERAFUERA: "Personas en espera fuera de la sucursal", OTROAFECTEATENCION: "Otro que afecta la atenci\xF3n", OTRORIESGOOPERACION: "Otro riesgo para la operaci\xF3n", PACIENTESFILAEXTERNADOCTORSV: "Pacientes en fila externa Doctor SV", PACIENTESSALADOCTORSV: "Pacientes en sala Doctor SV", RECEPCIONESDOCTORSV: "Recepciones Doctor SV", PACIENTESSOBREAYUNO: "Pacientes con sobreayuno", TIEMPOESPERAMINUTOS: "Tiempo de espera (minutos)", CADENASUCURSAL: "Cadena / sucursal", DEPARTAMENTO: "Departamento", VISITADOR: "Visitador", SUPERVISOR: "Supervisor" };
-  var hiddenFields = /* @__PURE__ */ new Set(["ROW", "ID", "FOLIO", "FOLIOORIGEN", "FOLIOORIGINAL", "FOLIOCORTO", "TICKET", "SERVICIO", "ORIGEN", "ESTADO", "ESTADOORIGEN", "ESTADOORIGINAL", "REVISIONIMPORTACION", "MARCATEMPORAL", "TIMESTAMP", "EXC", "CREADOEN", "ACTUALIZADOEN", "UPDATEDAT", "HISTORIALFLUJO", "ASIGNADOA", "EMPLEADOID", "PERSONALID", "SUPERVISORID", "SUCURSALID", "PUNTUACION", "FORMULARIOREVISION", "ANALITICA", "RESPUESTAS", "RESPUESTASADICIONALES", "MBSOURCEHASH", "REQUESTID", "REQUESTHASH"]);
-  function displayValue(key, value) {
-    if (key === "FECHA") {
-      const m = String(value).match(/^(\d{4})-(\d{2})-(\d{2})(?:T|$)/);
-      if (m) return m[3] + "/" + m[2] + "/" + m[1];
-    }
-    if (key === "HORA") {
-      const m = String(value).match(/(?:^|T)(\d{2}):(\d{2})(?::(\d{2}))?/);
-      if (m) return m[1] + ":" + m[2] + (m[3] && m[3] !== "00" ? ":" + m[3] : "");
-    }
-    return typeof value === "boolean" ? value ? "S\xED" : "No" : Array.isArray(value) ? value.filter((v) => v != null && typeof v !== "object").join(", ") : value;
-  }
-  function cleanIncidentForm(form = {}) {
-    const out = /* @__PURE__ */ Object.create(null), fields = /* @__PURE__ */ new Map(), links = /* @__PURE__ */ new Set(), source2 = { ...form.Respuestas && typeof form.Respuestas === "object" && !Array.isArray(form.Respuestas) ? form.Respuestas : {}, ...form };
-    const add = (key, value) => {
-      if (key.startsWith("_")) {
-        out[key] = value;
-        return;
-      }
-      const raw = fieldKey(key), canonical = fieldAliases[raw] || raw;
-      if (["ARCHIVOID", "ARCHIVONOMBRE", "ARCHIVOMIME"].includes(raw)) {
-        out[{ ARCHIVOID: "Archivo_ID", ARCHIVONOMBRE: "Archivo_Nombre", ARCHIVOMIME: "Archivo_Mime" }[raw]] = value;
-        return;
-      }
-      if (/EVIDENCIA|ANEXOEVIDENCIA|ADJUNTOSORIGEN/.test(raw)) {
-        for (const link of String(value || "").match(/https?:\/\/[^\s<>"']+/g) || []) try {
-          const u = new URL(link.replace(/[),;]+$/, ""));
-          if (["http:", "https:"].includes(u.protocol)) links.add(u.href);
-        } catch (_) {
-        }
-        return;
-      }
-      if (hiddenFields.has(canonical) || /^(REQUEST|ELIMINAD|GPS|ARCHIVO|IMPORTACION)/.test(raw) || value == null || value === "" || typeof value === "object" && !Array.isArray(value)) return;
-      const label = fieldLabels[canonical] || String(key).replace(/^[^\p{L}\p{N}]+/u, "").replace(/_/g, " ").trim(), score = key === label ? 4 : /^[A-Za-z0-9_]+$/.test(key) ? 3 : 2;
-      if (!fields.has(canonical) || fields.get(canonical).score < score) fields.set(canonical, { label, value: displayValue(canonical, value), score });
-    };
-    for (const [key, value] of Object.entries(source2)) add(key, value);
-    for (const q of Array.isArray(form.Respuestas_Adicionales) ? form.Respuestas_Adicionales : []) if (q && typeof q.pregunta === "string") add(q.pregunta, q.respuesta);
-    for (const { label, value } of fields.values()) out[label] = value;
-    for (const link of Array.isArray(form._evidenciasOriginales) ? form._evidenciasOriginales : []) if (typeof link === "string" && /^https?:\/\//.test(link)) links.add(link);
-    if (links.size) {
-      out.Evidencia = [...links][0];
-      out._evidenciasOriginales = [...links];
-    }
-    return out;
-  }
-
-  // work/parte4-web/source/legacy/catalogo-rutas.mjs
-  function routeCatalog(s) {
-    const actor = s.actor, departments = new Map((s.departamentos || []).map((d) => [d.id, d.nombre]));
-    const branches = (s.sucursales || []).filter((b) => b.activo && !b.eliminado_en).map((b) => ({ ID: b.id, Nombre: b.nombre, Cadena: b.cadena || "", Direccion: b.direccion || "", Departamento: departments.get(b.departamento_id) || "", zone: departments.get(b.departamento_id) || "", type: b.tipo, key: b.tipo + ":" + b.id, Activo: true, Latitud: b.latitud, Longitud: b.longitud, Radio_Mts: b.radio_m }));
-    const privileged = ["admin", "monitoreo", "gerencia"].includes(actor.rol), own = new Set((s.supervisor_sitios || []).filter((x) => x.supervisor_id === actor.personal_id).map((x) => x.sucursal_id)), routeAccess = {};
-    const self = (s.personal || []).find((p) => p.id === actor.personal_id), selfDepartment = departments.get(self?.departamento_id);
-    for (const p of s.personal || []) {
-      if (!p.activo || !["visitador", "supervisor"].includes(p.rol)) continue;
-      if (!privileged && (actor.rol !== "supervisor" || p.supervisor_id !== actor.personal_id && p.id !== actor.personal_id)) continue;
-      routeAccess[p.id] = branches.filter((b) => (p.servicios == null || p.servicios.includes(b.type)) && (privileged || own.has(b.ID) || actor.rol === "supervisor" && p.id === actor.personal_id && !own.size && b.Departamento === selfDepartment)).map((b) => b.key);
-    }
-    const employees = (s.personal || []).filter((p) => p.activo && ["visitador", "supervisor"].includes(p.rol) && Object.hasOwn(routeAccess, p.id)).map((p) => ({ Empleado_ID: p.id, Nombre: [p.nombres, p.apellidos].filter(Boolean).join(" "), Cargo: p.rol, Rol_App: p.rol, Supervisor_ID: p.supervisor_id || "", Activo: true }));
-    return { routeEmployees: employees, branches, routeAccess, services: s.servicios || [], departments: (s.departamentos || []).filter((d) => d.activo !== false).map((d) => ({ Nombre: d.nombre, Activo: true })) };
-  }
-
-  // work/parte4-web/source/legacy/publicacion-android.mjs
-  var MANIFEST = "https://raw.githubusercontent.com/marvinchavez-bot/doctor-sv-campo-android/main/update.json";
-  var cached = null;
-  var expires = 0;
-  var inflight = null;
-  function validAndroidRelease(value) {
-    return !!value && /^\d+\.\d+\.\d+\.\d+$/.test(value.versionName) && Number.isSafeInteger(value.versionCode) && value.versionCode > 0 && /^[a-f0-9]{64}$/.test(value.sha256 || "") && value.url === "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v" + value.versionName + "/DoctorSV-Campo-" + value.versionName + ".apk";
-  }
-  async function publishedAndroidRelease(fallback) {
-    if (cached && Date.now() < expires) return { ...cached };
-    if (!inflight) inflight = (async () => {
-      try {
-        const r = await fetch(MANIFEST, { headers: { Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(5e3) });
-        if (!r.ok) throw Error("No se pudo consultar la publicaci\xF3n Android");
-        const value = await r.json();
-        if (!validAndroidRelease(value)) throw Error("El manifiesto Android no es v\xE1lido");
-        cached = { versionName: value.versionName, versionCode: value.versionCode, url: value.url, sha256: value.sha256, notes: String(value.notes || "").slice(0, 2e3), source: "github" };
-        expires = Date.now() + 6e4;
-        return { ...cached };
-      } catch (error) {
-        if (cached) return { ...cached };
-        if (validAndroidRelease(fallback)) return { ...fallback, source: "configured" };
-        throw Error("No se pudo verificar la versi\xF3n Android publicada. Intenta nuevamente.");
-      } finally {
-        inflight = null;
-      }
-    })();
-    return inflight;
-  }
-
   // work/parte4-web/source/legacy/noble/utils.js
   function isBytes(a) {
     return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
@@ -176,6 +32,9 @@
   }
   function rotr(word, shift) {
     return word << 32 - shift | word >>> shift;
+  }
+  function rotl(word, shift) {
+    return word << shift | word >>> 32 - shift >>> 0;
   }
   function utf8ToBytes(str) {
     if (typeof str !== "string")
@@ -318,6 +177,225 @@
     528734635,
     1541459225
   ]);
+
+  // work/parte4-web/source/legacy/noble/legacy.js
+  var SHA1_IV = /* @__PURE__ */ Uint32Array.from([
+    1732584193,
+    4023233417,
+    2562383102,
+    271733878,
+    3285377520
+  ]);
+  var p32 = /* @__PURE__ */ Math.pow(2, 32);
+  var K = /* @__PURE__ */ Array.from({ length: 64 }, (_, i) => Math.floor(p32 * Math.abs(Math.sin(i + 1))));
+  var MD5_IV = /* @__PURE__ */ SHA1_IV.slice(0, 4);
+  var MD5_W = /* @__PURE__ */ new Uint32Array(16);
+  var MD5 = class extends HashMD {
+    constructor() {
+      super(64, 16, 8, true);
+      this.A = MD5_IV[0] | 0;
+      this.B = MD5_IV[1] | 0;
+      this.C = MD5_IV[2] | 0;
+      this.D = MD5_IV[3] | 0;
+    }
+    get() {
+      const { A, B, C, D } = this;
+      return [A, B, C, D];
+    }
+    set(A, B, C, D) {
+      this.A = A | 0;
+      this.B = B | 0;
+      this.C = C | 0;
+      this.D = D | 0;
+    }
+    process(view, offset) {
+      for (let i = 0; i < 16; i++, offset += 4)
+        MD5_W[i] = view.getUint32(offset, true);
+      let { A, B, C, D } = this;
+      for (let i = 0; i < 64; i++) {
+        let F, g, s;
+        if (i < 16) {
+          F = Chi(B, C, D);
+          g = i;
+          s = [7, 12, 17, 22];
+        } else if (i < 32) {
+          F = Chi(D, B, C);
+          g = (5 * i + 1) % 16;
+          s = [5, 9, 14, 20];
+        } else if (i < 48) {
+          F = B ^ C ^ D;
+          g = (3 * i + 5) % 16;
+          s = [4, 11, 16, 23];
+        } else {
+          F = C ^ (B | ~D);
+          g = 7 * i % 16;
+          s = [6, 10, 15, 21];
+        }
+        F = F + A + K[i] + MD5_W[g];
+        A = D;
+        D = C;
+        C = B;
+        B = B + rotl(F, s[i % 4]);
+      }
+      A = A + this.A | 0;
+      B = B + this.B | 0;
+      C = C + this.C | 0;
+      D = D + this.D | 0;
+      this.set(A, B, C, D);
+    }
+    roundClean() {
+      clean(MD5_W);
+    }
+    destroy() {
+      this.set(0, 0, 0, 0);
+      clean(this.buffer);
+    }
+  };
+  var md5 = /* @__PURE__ */ createHasher(() => new MD5());
+
+  // work/parte4-web/source/config.mjs
+  var CONFIG = Object.freeze({ supabaseUrl: "https://ypkfumskgcdfhofzjjbm.supabase.co", publishableKey: "sb_publishable_YqFXER7HccI5MkP3Mzw00g_4YNcsCwg", archiveUrl: "", webVersion: "1.29" });
+
+  // work/parte4-web/source/legacy/consultas-ligeras52.mjs
+  var values = /* @__PURE__ */ new Map();
+  var pending = /* @__PURE__ */ new Map();
+  async function routeRevision52(key, load, now = Date.now) {
+    const old = values.get(key);
+    if (old && now() < old.until) return { ...old.value };
+    if (pending.has(key)) return { ...await pending.get(key) };
+    const task = Promise.resolve().then(load).then((value) => {
+      if (!value || typeof value.version !== "string") throw Error("Versi\xF3n de ruta inv\xE1lida");
+      if (values.size >= 256) values.delete(values.keys().next().value);
+      const safe = { version: value.version };
+      values.set(key, { value: safe, until: now() + 6e4 });
+      return safe;
+    }).finally(() => pending.delete(key));
+    pending.set(key, task);
+    return { ...await task };
+  }
+
+  // work/parte4-web/source/legacy/permiso-confirmacion.mjs
+  async function confirmarPermisoInterfaz(receipt, { request: request2, p_clave, tables: tables2, snap, type, data }) {
+    if (!receipt || typeof receipt.folio !== "string" || !/^PER-[A-Z0-9-]+-\d+$/.test(receipt.folio) || !receipt.estado)
+      throw Error("El servidor no confirm\xF3 el permiso. Conserva el env\xEDo e intenta nuevamente.");
+    try {
+      const next = await request2("doctor_v2_interfaz_datos", { p_clave, p_accion: "detail", p_datos: { table: "Permisos_RRHH", id: receipt.folio } });
+      const row = tables2(next).Permisos_RRHH.find((p) => p.Folio === receipt.folio);
+      if (row) return row;
+    } catch {
+    }
+    return {
+      Folio: receipt.folio,
+      Folio_Personal: receipt.folio,
+      Estado: receipt.estado,
+      Total_Tiempo: receipt.cantidad,
+      Unidad: receipt.unidad,
+      Empleado_ID: snap.actor.personal_id,
+      Tipo_Permiso: type.nombre,
+      Permiso_Codigo: type.codigo,
+      Fecha_Inicio: data.startDate,
+      Fecha_Fin: data.endDate,
+      Hora_Inicio: data.startTime,
+      Hora_Fin: data.endTime,
+      _confirmado: true
+    };
+  }
+
+  // work/parte4-web/source/legacy/incidencia-presentacion.mjs
+  var fieldKey = (value) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  var fieldAliases = { REASON: "MOTIVOALERTA", MOTIVODEINCIDENCIA: "MOTIVOALERTA", REPORTER: "REPORTADOPOR", DIRECCIONDECORREOELECTRONICO: "EMAILCONTACTO", CORREOELECTRONICO: "EMAILCONTACTO", CORREODECONTACTO: "EMAILCONTACTO", MOTIVOAUTOMATICODELAALERTA: "MOTIVOALERTA", MOTIVODEALERTA: "MOTIVOALERTA", ACCIONTOMADA: "ACCIONTOMADASITIO", ACCIONTOMADAENELSITIO: "ACCIONTOMADASITIO", ACCIONREALIZADA: "ACCIONREALIZADASITIO", ACCIONREALIZADAENSITIO: "ACCIONREALIZADASITIO", RESPONSABLEDELSEGUIMIENTO: "RESPONSABLESEGUIMIENTO", CUENTACONTICKETDECALLCENTER: "CUENTATICKETCALLCENTER", DETICKET: "NUMTICKET", TICKETCALLCENTER: "NUMTICKET", HORADEAPERTURA: "HORAAPERTURA", PERSONASENESPERASINSILLASINTERNAS: "PERSONASESPERASINSILLAS", PERSONASENESPERAFUERADESUCURSAL: "PERSONASESPERAFUERA", OTROQUEAFECTELAATENCION: "OTROAFECTEATENCION", OTROQUEDETENGAOPONGAENRIESGOLAOPERACION: "OTRORIESGOOPERACION", PACIENTESENFILAEXTERNADOCTORSV: "PACIENTESFILAEXTERNADOCTORSV", PACIENTESENSALADOCTORSV: "PACIENTESSALADOCTORSV", CUANTASRECEPCIONESDOCTORSV: "RECEPCIONESDOCTORSV", PACIENTESCONSOBREAYUNO: "PACIENTESSOBREAYUNO", TIEMPODEESPERA: "TIEMPOESPERAMINUTOS" };
+  var fieldLabels = { FECHA: "Fecha", HORA: "Hora", EMAILCONTACTO: "Correo de contacto", COMENTARIOBREVE: "Comentario breve", REPORTADOPOR: "Reportado por", MOTIVOALERTA: "Motivo de incidencia", ACCIONTOMADASITIO: "Acci\xF3n tomada en el sitio", ACCIONREALIZADASITIO: "Acci\xF3n realizada en el sitio", RESPONSABLESEGUIMIENTO: "Responsable del seguimiento", CUENTATICKETCALLCENTER: "\xBFCuenta con ticket de Call Center?", NUMTICKET: "N\xFAmero de ticket", HORAAPERTURA: "Hora de apertura", PERSONASESPERASINSILLAS: "Personas en espera sin sillas", PERSONASESPERAFUERA: "Personas en espera fuera de la sucursal", OTROAFECTEATENCION: "Otro que afecta la atenci\xF3n", OTRORIESGOOPERACION: "Otro riesgo para la operaci\xF3n", PACIENTESFILAEXTERNADOCTORSV: "Pacientes en fila externa Doctor SV", PACIENTESSALADOCTORSV: "Pacientes en sala Doctor SV", RECEPCIONESDOCTORSV: "Recepciones Doctor SV", PACIENTESSOBREAYUNO: "Pacientes con sobreayuno", TIEMPOESPERAMINUTOS: "Tiempo de espera (minutos)", CADENASUCURSAL: "Cadena / sucursal", DEPARTAMENTO: "Departamento", VISITADOR: "Visitador", SUPERVISOR: "Supervisor" };
+  var hiddenFields = /* @__PURE__ */ new Set(["ROW", "ID", "FOLIO", "FOLIOORIGEN", "FOLIOORIGINAL", "FOLIOCORTO", "TICKET", "SERVICIO", "ORIGEN", "ESTADO", "ESTADOORIGEN", "ESTADOORIGINAL", "REVISIONIMPORTACION", "MARCATEMPORAL", "TIMESTAMP", "EXC", "CREADOEN", "ACTUALIZADOEN", "UPDATEDAT", "HISTORIALFLUJO", "ASIGNADOA", "EMPLEADOID", "PERSONALID", "SUPERVISORID", "SUCURSALID", "PUNTUACION", "FORMULARIOREVISION", "ANALITICA", "RESPUESTAS", "RESPUESTASADICIONALES", "MBSOURCEHASH", "REQUESTID", "REQUESTHASH"]);
+  function displayValue(key, value) {
+    if (key === "FECHA") {
+      const m = String(value).match(/^(\d{4})-(\d{2})-(\d{2})(?:T|$)/);
+      if (m) return m[3] + "/" + m[2] + "/" + m[1];
+    }
+    if (key === "HORA") {
+      const m = String(value).match(/(?:^|T)(\d{2}):(\d{2})(?::(\d{2}))?/);
+      if (m) return m[1] + ":" + m[2] + (m[3] && m[3] !== "00" ? ":" + m[3] : "");
+    }
+    return typeof value === "boolean" ? value ? "S\xED" : "No" : Array.isArray(value) ? value.filter((v) => v != null && typeof v !== "object").join(", ") : value;
+  }
+  function cleanIncidentForm(form = {}) {
+    const out = /* @__PURE__ */ Object.create(null), fields = /* @__PURE__ */ new Map(), links = /* @__PURE__ */ new Set(), source2 = { ...form.Respuestas && typeof form.Respuestas === "object" && !Array.isArray(form.Respuestas) ? form.Respuestas : {}, ...form };
+    const add = (key, value) => {
+      if (key.startsWith("_")) {
+        out[key] = value;
+        return;
+      }
+      const raw = fieldKey(key), canonical = fieldAliases[raw] || raw;
+      if (["ARCHIVOID", "ARCHIVONOMBRE", "ARCHIVOMIME"].includes(raw)) {
+        out[{ ARCHIVOID: "Archivo_ID", ARCHIVONOMBRE: "Archivo_Nombre", ARCHIVOMIME: "Archivo_Mime" }[raw]] = value;
+        return;
+      }
+      if (/EVIDENCIA|ANEXOEVIDENCIA|ADJUNTOSORIGEN/.test(raw)) {
+        for (const link of String(value || "").match(/https?:\/\/[^\s<>"']+/g) || []) try {
+          const u = new URL(link.replace(/[),;]+$/, ""));
+          if (["http:", "https:"].includes(u.protocol)) links.add(u.href);
+        } catch (_) {
+        }
+        return;
+      }
+      if (hiddenFields.has(canonical) || /^(REQUEST|ELIMINAD|GPS|ARCHIVO|IMPORTACION)/.test(raw) || value == null || value === "" || typeof value === "object" && !Array.isArray(value)) return;
+      const label = fieldLabels[canonical] || String(key).replace(/^[^\p{L}\p{N}]+/u, "").replace(/_/g, " ").trim(), score = key === label ? 4 : /^[A-Za-z0-9_]+$/.test(key) ? 3 : 2;
+      if (!fields.has(canonical) || fields.get(canonical).score < score) fields.set(canonical, { label, value: displayValue(canonical, value), score });
+    };
+    for (const [key, value] of Object.entries(source2)) add(key, value);
+    for (const q of Array.isArray(form.Respuestas_Adicionales) ? form.Respuestas_Adicionales : []) if (q && typeof q.pregunta === "string") add(q.pregunta, q.respuesta);
+    for (const { label, value } of fields.values()) out[label] = value;
+    for (const link of Array.isArray(form._evidenciasOriginales) ? form._evidenciasOriginales : []) if (typeof link === "string" && /^https?:\/\//.test(link)) links.add(link);
+    if (links.size) {
+      out.Evidencia = [...links][0];
+      out._evidenciasOriginales = [...links];
+    }
+    return out;
+  }
+
+  // work/parte4-web/source/legacy/catalogo-rutas.mjs
+  function routeCatalog(s) {
+    const actor = s.actor, departments = new Map((s.departamentos || []).map((d) => [d.id, d.nombre]));
+    const branches = (s.sucursales || []).filter((b) => b.activo && !b.eliminado_en).map((b) => ({ ID: b.id, Nombre: b.nombre, Cadena: b.cadena || "", Direccion: b.direccion || "", Departamento: departments.get(b.departamento_id) || "", zone: departments.get(b.departamento_id) || "", type: b.tipo, key: b.tipo + ":" + b.id, Activo: true, Latitud: b.latitud, Longitud: b.longitud, Radio_Mts: b.radio_m }));
+    const privileged = ["admin", "monitoreo", "gerencia"].includes(actor.rol), own = new Set((s.supervisor_sitios || []).filter((x) => x.supervisor_id === actor.personal_id).map((x) => x.sucursal_id)), routeAccess = {};
+    const self = (s.personal || []).find((p) => p.id === actor.personal_id), selfDepartment = departments.get(self?.departamento_id);
+    for (const p of s.personal || []) {
+      if (!p.activo || !["visitador", "supervisor"].includes(p.rol)) continue;
+      if (!privileged && (actor.rol !== "supervisor" || p.supervisor_id !== actor.personal_id && p.id !== actor.personal_id)) continue;
+      routeAccess[p.id] = branches.filter((b) => (p.servicios == null || p.servicios.includes(b.type)) && (privileged || own.has(b.ID) || actor.rol === "supervisor" && p.id === actor.personal_id && !own.size && b.Departamento === selfDepartment)).map((b) => b.key);
+    }
+    const employees = (s.personal || []).filter((p) => p.activo && ["visitador", "supervisor"].includes(p.rol) && Object.hasOwn(routeAccess, p.id)).map((p) => ({ Empleado_ID: p.id, Nombre: [p.nombres, p.apellidos].filter(Boolean).join(" "), Cargo: p.rol, Rol_App: p.rol, Supervisor_ID: p.supervisor_id || "", Activo: true }));
+    return { routeEmployees: employees, branches, routeAccess, services: s.servicios || [], departments: (s.departamentos || []).filter((d) => d.activo !== false).map((d) => ({ Nombre: d.nombre, Activo: true })) };
+  }
+
+  // work/parte4-web/source/legacy/publicacion-android.mjs
+  var MANIFEST = "https://raw.githubusercontent.com/marvinchavez-bot/doctor-sv-campo-android/main/update.json";
+  var cached = null;
+  var expires = 0;
+  var inflight = null;
+  function validAndroidRelease(value) {
+    return !!value && /^\d+(?:\.\d+){1,3}$/.test(value.versionName) && Number.isSafeInteger(value.versionCode) && value.versionCode > 0 && /^[a-f0-9]{64}$/.test(value.sha256 || "") && value.url === "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v" + value.versionName + "/DoctorSV-Campo-" + value.versionName + ".apk";
+  }
+  async function publishedAndroidRelease(fallback) {
+    if (cached && Date.now() < expires) return { ...cached };
+    if (!inflight) inflight = (async () => {
+      try {
+        const r = await fetch(MANIFEST, { headers: { Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(5e3) });
+        if (!r.ok) throw Error("No se pudo consultar la publicaci\xF3n Android");
+        const value = await r.json();
+        if (!validAndroidRelease(value)) throw Error("El manifiesto Android no es v\xE1lido");
+        cached = { versionName: value.versionName, versionCode: value.versionCode, url: value.url, sha256: value.sha256, notes: String(value.notes || "").slice(0, 2e3), source: "github" };
+        expires = Date.now() + 6e4;
+        return { ...cached };
+      } catch (error) {
+        if (cached) return { ...cached };
+        if (validAndroidRelease(fallback)) return { ...fallback, source: "configured" };
+        throw Error("No se pudo verificar la versi\xF3n Android publicada. Intenta nuevamente.");
+      } finally {
+        inflight = null;
+      }
+    })();
+    return inflight;
+  }
 
   // work/parte4-web/source/legacy/noble/sha2.js
   var SHA256_K = /* @__PURE__ */ Uint32Array.from([
@@ -3942,11 +4020,24 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
   var pending2 = /* @__PURE__ */ new Map();
   var rawSnapshots = /* @__PURE__ */ new Map();
   var currentToken = "";
+  var requestEpoch = 0;
+  var nativeBoundToken = "";
+  var storageSession = null;
+  var storagePending = null;
+  var catalogs = null;
   var readNames = /* @__PURE__ */ new Set(["interfaz_datos", "estado_campo", "panel_campo", "rutas_version", "mapa_campo50", "historial_personal", "resumen_incidencias_qa", "notificaciones_gestion"]);
   var ownToken = (t) => String(t || currentToken || "").replace(/^v2:/, "");
-  async function rpc(name2, args = {}) {
+  async function rpc(name2, args = {}, jwt = null) {
     if (!/^[a-z][a-z0-9_]+$/.test(name2)) throw Error("RPC inv\xE1lido");
-    const res = await fetch(CONFIG.supabaseUrl + "/rest/v1/rpc/" + name2, { method: "POST", headers: { apikey: CONFIG.publishableKey, "Content-Type": "application/json" }, body: JSON.stringify(args), credentials: "omit" });
+    const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 15e3);
+    let res;
+    try {
+      res = await fetch(CONFIG.supabaseUrl + "/rest/v1/rpc/" + name2, { method: "POST", headers: { apikey: CONFIG.publishableKey, "Content-Type": "application/json", ...jwt ? { Authorization: "Bearer " + jwt } : {} }, body: JSON.stringify(args), credentials: "omit", signal: abort.signal });
+    } catch (e) {
+      throw Error(e.name === "AbortError" ? "La consulta tard\xF3 m\xE1s de 15 segundos. Puedes reintentar." : e.message);
+    } finally {
+      clearTimeout(timer);
+    }
     let body;
     try {
       body = await res.json();
@@ -3964,12 +4055,43 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
       data.p_password = data.p_digest;
       delete data.p_digest;
     }
-    const key = currentToken + "|" + action + "|" + JSON.stringify(data), read = readNames.has(action) && (!data.p_accion || !["guardar", "actualizar", "leer", "leerTodas"].includes(data.p_accion));
+    const key = currentToken + "|" + requestEpoch + "|" + action + "|" + JSON.stringify(data), read = readNames.has(action) && (!data.p_accion || !["guardar", "actualizar", "leer", "leerTodas"].includes(data.p_accion));
     const old = cache.get(key);
     if (read && old && Date.now() < old.until) return structuredClone(old.data);
     if (read && pending2.has(key)) return pending2.get(key).then(structuredClone);
-    if (!read) cache.clear();
-    const task = rpc("doctor_directo_operar", { p_accion: action, p_token: currentToken, p_datos: data }).then(async (r) => {
+    if (!read) {
+      cache.clear();
+      requestEpoch++;
+    }
+    const fetchData = async () => {
+      if (window.DoctorAPK && name2 === "doctor_v2_campo") return rpc("doctor_apk_campo", { p_token: currentToken, p_accion: data.p_accion, p_solicitud: data.p_solicitud, p_datos: data.p_datos });
+      if (window.DoctorAPK && name2 === "doctor_v2_interfaz_datos") {
+        const k = "doctor.catalog.p5." + createHash("sha256").update(currentToken).digest("hex");
+        if (!catalogs) try {
+          catalogs = JSON.parse(localStorage.getItem(k) || "null");
+        } catch {
+        }
+        const r = await rpc("doctor_apk_interfaz_datos", { p_token: currentToken, p_accion: data.p_accion, p_datos: data.p_datos || {}, p_catalogos: !catalogs });
+        if (!catalogs) {
+          catalogs = Object.fromEntries(["sucursales", "departamentos", "formularios", "servicios", "catalogo_servicios", "sitios_verificados"].map((k2) => [k2, r[k2] || []]));
+          try {
+            localStorage.setItem(k, JSON.stringify(catalogs));
+          } catch {
+          }
+        }
+        return { ...catalogs, ...r };
+      }
+      return rpc("doctor_directo_operar", { p_accion: action, p_token: currentToken, p_datos: data });
+    };
+    const task = fetchData().then(async (r) => {
+      if (name2 === "doctor_v2_interfaz_datos" && typeof r.archivo_bridge === "string" && /^https:\/\/script[.]google[.]com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(r.archivo_bridge)) try {
+        localStorage.setItem("doctorsv.archive.bridge", r.archivo_bridge);
+      } catch {
+      }
+      if (window.DoctorAPK && name2 === "doctor_v2_interfaz_datos" && data.p_accion === "boot" && nativeBoundToken !== currentToken) {
+        await rpc("doctor_apk_vincular", { p_token: currentToken, p_dispositivo: window.DoctorAndroid.deviceId(), p_info: JSON.parse(window.DoctorAndroid.deviceInfo()) });
+        nativeBoundToken = currentToken;
+      }
       if (name2 === "doctor_v2_interfaz_datos") {
         if (r.actor?.rol === "gerencia") {
           r.actor.rol = "admin";
@@ -4001,7 +4123,7 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
   async function hybrid(tipo, usuario, desde, hasta, clave = null, pagina = 0) {
     const args = { p_token: currentToken, p_tipo: tipo, p_usuario: usuario || null, p_desde: desde || null, p_hasta: hasta || null, p_clave: clave, p_pagina: pagina };
     const r = await rpc("doctor_web_archivo_consulta", args);
-    if (r.archivos?.length) {
+    if (r.archivos?.length && archiveReady()) {
       const data = await bridgeArchive({ op: "datos", tipo, usuario, desde, hasta, clave, pagina });
       return { ...r, rows: data.rows };
     }
@@ -4045,21 +4167,99 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
     const date2 = new Date(Date.now() - 7 * 864e5);
     return new Intl.DateTimeFormat("sv-SE", { timeZone: "America/El_Salvador" }).format(date2);
   }
+  async function storageJwt() {
+    if (storageSession?.appToken === currentToken && storageSession.until > Date.now() + 9e4) return storageSession.jwt;
+    if (storagePending) return storagePending;
+    const appToken = currentToken;
+    storagePending = (async () => {
+      const p = await rpc("doctor_storage_preparar", { p_token: appToken });
+      const r = await fetch(CONFIG.supabaseUrl + "/auth/v1/token?grant_type=password", { method: "POST", headers: { apikey: CONFIG.publishableKey, "Content-Type": "application/json" }, body: JSON.stringify({ email: p.email, password: p.password }), credentials: "omit" });
+      const auth = await r.json();
+      if (!r.ok || !auth.access_token) throw Error("No se pudo habilitar la sesi\xF3n privada de evidencias");
+      await rpc("doctor_storage_vincular", { p_token: appToken }, auth.access_token);
+      if (currentToken !== appToken) throw Error("La sesi\xF3n cambi\xF3 durante la preparaci\xF3n de evidencias");
+      storageSession = { appToken, jwt: auth.access_token, until: Date.now() + (auth.expires_in || 3600) * 1e3 };
+      return auth.access_token;
+    })().finally(() => storagePending = null);
+    return storagePending;
+  }
+  var storagePath = (bucket, path) => encodeURIComponent(bucket) + "/" + path.split("/").map(encodeURIComponent).join("/");
+  async function signedStorage(bucket, path) {
+    const jwt = await storageJwt();
+    const r = await fetch(CONFIG.supabaseUrl + "/storage/v1/object/sign/" + storagePath(bucket, path), { method: "POST", headers: { apikey: CONFIG.publishableKey, Authorization: "Bearer " + jwt, "Content-Type": "application/json" }, body: JSON.stringify({ expiresIn: 120 }), credentials: "omit" });
+    const data = await r.json();
+    if (!r.ok) throw Error("No se pudo abrir la evidencia privada. El archivo hist\xF3rico puede requerir la conexi\xF3n de Drive.");
+    return CONFIG.supabaseUrl + "/storage/v1" + (data.signedURL || data.signedUrl);
+  }
   async function fileLink(action, data) {
     const f = await rpc("doctor_web_evidencia_locator", { p_token: currentToken, p_folio: data.id, p_ref: data.fileId || null });
     if (!f.available) return { available: false };
-    const x = await bridgeArchive({ op: "foto", tipo: "FOTOS_INCIDENCIAS", usuario: f.usuario_id, desde: f.fecha, hasta: f.fecha, clave: f.clave });
-    if (x.signed_url) return { available: true, url: x.signed_url, name: f.datos.nombre, mime: f.datos.mime };
-    const bytes = Buffer.from(x.base64, "base64");
-    return { available: true, url: URL.createObjectURL(new Blob([bytes], { type: x.mime })), name: f.datos.nombre, mime: x.mime };
+    if (f.fecha < cutoffDay() && archiveReady()) {
+      const x = await bridgeArchive({ op: "foto", tipo: "FOTOS_INCIDENCIAS", usuario: f.usuario_id, desde: f.fecha, hasta: f.fecha, clave: f.clave });
+      if (x.signed_url) return { available: true, url: x.signed_url, name: f.datos.nombre, mime: f.datos.mime };
+      const bytes = Buffer.from(x.base64, "base64");
+      return { available: true, url: URL.createObjectURL(new Blob([bytes], { type: x.mime })), name: f.datos.nombre, mime: x.mime };
+    }
+    return { available: true, url: await signedStorage(f.datos.bucket, f.datos.storage_path), name: f.datos.nombre, mime: f.datos.mime };
   }
-  var storage = { async upload() {
-    throw Error("Las evidencias requieren el endpoint institucional de Storage firmado.");
-  }, async read() {
-    throw Error("Utiliza el visor autenticado de evidencias.");
-  }, async link() {
-    throw Error("Abre el visor institucional de evidencias.");
-  } };
+  var storage = {
+    async upload(path, bytes, mime) {
+      const saved = await rpc("doctor_storage_reserva", { p_token: currentToken, p_ruta: path, p_upload: true });
+      const jwt = await storageJwt();
+      if (!saved.confirmado_en) {
+        const r = await fetch(CONFIG.supabaseUrl + "/storage/v1/object/" + storagePath(saved.bucket, path), { method: "POST", headers: { apikey: CONFIG.publishableKey, Authorization: "Bearer " + jwt, "Content-Type": mime, "x-upsert": "false" }, body: bytes, credentials: "omit" });
+        if (!r.ok && ![400, 409].includes(r.status)) throw Error("No se pudo subir la evidencia. La solicitud se conserva.");
+      }
+      await rpc("doctor_storage_confirmar", { p_token: currentToken, p_ruta: path, p_sha256: createHash("sha256").update(bytes).digest("hex"), p_md5: Buffer.from(md5(bytes)).toString("hex") }, jwt);
+      return true;
+    },
+    async read(path) {
+      const f = await rpc("doctor_storage_reserva", { p_token: currentToken, p_ruta: path, p_upload: false });
+      return Buffer.from(await fetch(await signedStorage(f.bucket, path)).then((r) => {
+        if (!r.ok) throw Error("No se pudo descargar el documento");
+        return r.arrayBuffer();
+      }));
+    },
+    async link(path) {
+      const f = await rpc("doctor_storage_reserva", { p_token: currentToken, p_ruta: path, p_upload: false });
+      return signedStorage(f.bucket, path);
+    }
+  };
+  async function compressPhoto(file) {
+    if (!file.type?.startsWith("image/")) return file;
+    const url = URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      await new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = () => reject(Error("No se pudo leer la fotograf\xEDa"));
+        image.src = url;
+      });
+      const max2 = Math.max(image.naturalWidth, image.naturalHeight);
+      if (file.type === "image/jpeg" && max2 <= 900 && file.size <= 120 * 1024) return file;
+      const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+      let scale = Math.min(1, 900 / max2), blob;
+      do {
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.7));
+        if (!blob) throw Error("No se pudo comprimir la foto");
+        scale *= 0.85;
+      } while (blob.size > 120 * 1024 && Math.min(canvas.width, canvas.height) > 64);
+      if (blob.size > 120 * 1024) throw Error("La fotograf\xEDa no pudo reducirse a 120 KB");
+      return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  async function compressLegacyFile(file) {
+    if (!file?.mime?.startsWith("image/")) return file;
+    const f = await compressPhoto(new File([Buffer.from(file.base64, "base64")], file.name, { type: file.mime }));
+    return { name: f.name, mime: f.type, base64: Buffer.from(new Uint8Array(await f.arrayBuffer())).toString("base64") };
+  }
   var opMap = {
     managementNotifications: ["notificaciones_gestion", (d) => ({ p_accion: d.op || "listar", p_tipo: d.type || null, p_referencia: d.ref || null })],
     permissionQueue: ["permisos_gestion", (d) => ({ p_datos: d })],
@@ -4077,12 +4277,14 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
   };
   async function dispatch(action, token, data = {}) {
     currentToken = ownToken(token);
-    if (data.file && ["form", "hubForm", "permission", "incidentMessage"].includes(action) && !archiveReady()) throw Error("El servicio institucional de adjuntos est\xE1 pendiente de publicaci\xF3n. La solicitud no se ha enviado.");
+    if (data.file && ["form", "hubForm", "permission", "incidentMessage"].includes(action)) data = { ...data, file: await compressLegacyFile(data.file) };
     if (action === "clientLog") return { ok: true, omitido: true };
     if (action === "login") {
-      const r2 = await rpc("doctor_directo_login", { p_usuario: data.username, p_password: data.password, p_canal: "WEB", p_info: { platform: navigator.platform, userAgent: navigator.userAgent } });
+      const r2 = await rpc("doctor_directo_login", { p_usuario: data.username, p_password: data.password, p_canal: window.DoctorAPK ? "APK" : "WEB", p_dispositivo: window.DoctorAPK ? window.DoctorAndroid.deviceId() : null, p_info: window.DoctorAPK ? JSON.parse(window.DoctorAndroid.deviceInfo()) : { platform: navigator.platform, userAgent: navigator.userAgent } });
       if (!r2?.ok) throw Error(r2?.error || "Usuario o contrase\xF1a incorrectos");
       currentToken = r2.token;
+      catalogs = null;
+      storageSession = null;
       const snap = await dispatch("boot", r2.token, {});
       return { token: r2.token, user: snap.user };
     }
@@ -4090,10 +4292,51 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
       const r2 = await rpc("doctor_directo_logout", { p_token: currentToken });
       cache.clear();
       rawSnapshots.clear();
+      catalogs = null;
+      storageSession = null;
+      currentToken = "";
       return r2;
     }
-    if (action === "changePassword") return rpc("doctor_directo_password", { p_token: currentToken, p_actual: data.current, p_nueva: data.next });
+    if (action === "changePassword") {
+      const r2 = await rpc("doctor_directo_password", { p_token: currentToken, p_actual: data.current, p_nueva: data.next });
+      catalogs = null;
+      storageSession = null;
+      nativeBoundToken = "";
+      cache.clear();
+      return r2;
+    }
     if (action === "qaPrepare") return { ok: true };
+    if (window.DoctorAPK && ["mark", "startTrack", "stopTrack"].includes(action)) {
+      const datos = action === "mark" ? { gps: data.gps, paso: ["inicio", "inicio_almuerzo", "fin_almuerzo", "fin"][data.step] } : action === "startTrack" ? { gps: data.gps, dispositivo: data.deviceId } : { gps: data.gps, sesion_id: Number(String(data.sessionId).replace(/^v2:/, "")) };
+      let payload = { p_token: currentToken, p_accion: action, p_solicitud: data.requestId || crypto.randomUUID(), p_datos: datos };
+      let markKey;
+      if (action === "mark") {
+        markKey = "doctor.mark29." + createHash("sha256").update(currentToken).digest("hex") + "." + new Intl.DateTimeFormat("sv-SE", { timeZone: "America/El_Salvador" }).format(/* @__PURE__ */ new Date()) + "." + data.step;
+        let saved;
+        try {
+          saved = JSON.parse(localStorage.getItem(markKey) || "null");
+        } catch {
+        }
+        if (saved) payload = { ...payload, p_solicitud: saved.id, p_datos: saved.datos };
+        else localStorage.setItem(markKey, JSON.stringify({ id: payload.p_solicitud, datos: payload.p_datos }));
+      }
+      let r2;
+      try {
+        r2 = await rpc("doctor_apk_campo", payload);
+        if (markKey) localStorage.removeItem(markKey);
+      } catch (e) {
+        if (markKey && e.status >= 400 && e.status < 500) localStorage.removeItem(markKey);
+        throw e;
+      }
+      cache.clear();
+      requestEpoch++;
+      if (action === "mark") {
+        const j = r2;
+        return { ok: true, serverTime: r2._server_time || (/* @__PURE__ */ new Date()).toISOString(), jornada: { ID: String(j.id), Fecha: j.fecha, Empleado_ID: j.personal_id, Inicio_Jornada: j.inicio, Inicio_Almuerzo: j.inicio_almuerzo, Fin_Almuerzo: j.fin_almuerzo, Salida: j.fin, Editado_por_Admin: j.editado_por_admin } };
+      }
+      if (action === "startTrack") return { ID: "v2:" + r2.sesion_id, Inicio: r2.inicio, Dispositivo_ID: data.deviceId, Fin: "" };
+      return r2;
+    }
     if (action === "adminLogs") return rpc("doctor_web_auditoria", { p_token: currentToken, ...data });
     if (action === "incidentFileLink" || action === "permissionFileLink") return fileLink(action, data);
     if (action === "incidentFile" || action === "downloadFile") {
@@ -4139,6 +4382,7 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
       const p = args[2];
       return dispatch(p.action, p.data?.token, { ...p.data?.data || {}, ...p.action === "login" ? { username: p.data.username, password: p.data.password } : {} });
     }
+    if (name2 === "lease") return dispatch("lease", args[0], { sessionId: args[1], deviceId: args[2] });
     if (name2 === "iniciarSesion") return dispatch("login", "", { username: args[0], password: args[1] });
     if (name2 === "api") return dispatch(args[1], args[0], args[2]);
     throw Error("Operaci\xF3n no adaptada al transporte directo: " + name2);
@@ -4146,22 +4390,46 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
   function setToken(t) {
     currentToken = ownToken(t);
   }
-  async function uploadEvidence(folio, solicitud, file) {
-    const bytes = new Uint8Array(await file.arrayBuffer()), sha2 = createHash("sha256").update(bytes).digest("hex");
-    const packet = { folio, solicitud, nombre: file.name, mime: file.type, bytes: file.size, sha256: sha2 };
-    const p = await bridgeArchive({ op: "preparar_foto", ...packet });
-    if (!p.confirmado) {
-      const r = await fetch(p.signed_upload_url, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
-      if (!r.ok) throw Error("No se pudo subir la evidencia");
-      await bridgeArchive({ op: "confirmar_foto", ...packet });
-    }
+  async function uploadEvidence(folio, solicitud, input) {
+    const file = await compressPhoto(input), bytes = new Uint8Array(await file.arrayBuffer()), sha2 = createHash("sha256").update(bytes).digest("hex");
+    const p = await rpc("doctor_v2_evidencia_preparar", { p_token: currentToken, p_folio: folio, p_solicitud: solicitud, p_nombre: file.name, p_mime: file.type, p_bytes: file.size, p_sha256: sha2 });
+    if (!p.confirmado) await storage.upload(p.storage_path, bytes, file.type);
     return solicitud;
   }
-  window.DoctorDirect = { rpc, dispatch, bridge: legacyBridge, hybrid, archiveReady, bridgeArchive, setToken, uploadEvidence, planner: async (op, data, t) => {
+  var serviceCatalog = null;
+  var serviceCatalogToken = "";
+  async function runPlanner(op, data, t) {
     currentToken = ownToken(t);
-    return planner({ op, ...data }, { token: currentToken, request, cfg: {}, external: () => {
+    const call = (d) => planner({ op, ...d }, { token: currentToken, request, cfg: {}, external: () => {
       throw Error("El proveedor IA requiere un servidor seguro autorizado.");
     } });
-  }, clearCache: () => cache.clear(), CONFIG };
+    if (op === "serviciosCatalogo") {
+      if (window.DoctorAPK && catalogs?.catalogo_servicios && !Array.isArray(catalogs.catalogo_servicios)) return structuredClone(catalogs.catalogo_servicios);
+      if (serviceCatalogToken === currentToken && serviceCatalog) return structuredClone(serviceCatalog);
+      const r = await call(data);
+      serviceCatalog = r;
+      serviceCatalogToken = currentToken;
+      return r;
+    }
+    if (["guardarServicio", "estadoServicio", "guardarSitioServicio", "guardarFormulario"].includes(op)) {
+      serviceCatalog = null;
+      if (catalogs) delete catalogs.catalogo_servicios;
+    }
+    if (op === "enviarServicio" && data.file) {
+      const file = await compressLegacyFile(data.file), bytes = Buffer.from(file.base64, "base64");
+      await storageJwt();
+      const r = await call({ ...data, fileHash: createHash("sha256").update(bytes).digest("hex"), fileBytes: bytes.length });
+      const folio = r.folio || r.Folio || r.ID;
+      if (!folio) throw Error("No se pudo identificar el reporte para adjuntar la evidencia");
+      const f = await request("doctor_v2_adjunto_incidencia", { p_accion: "reservar", p_folio: folio, p_nombre: file.name, p_mime: file.mime, p_bytes: bytes.length, p_sha256: createHash("sha256").update(bytes).digest("hex") });
+      if (!f.confirmado_en) await storage.upload(f.ruta, bytes, file.mime);
+      return r;
+    }
+    return call(data);
+  }
+  window.DoctorDirect = { rpc, dispatch, bridge: legacyBridge, hybrid, archiveReady, bridgeArchive, setToken, uploadEvidence, getCatalog: () => catalogs || rawSnapshots.get("boot"), planner: runPlanner, clearCache: () => {
+    cache.clear();
+    requestEpoch++;
+  }, CONFIG };
 })();
 /*! noble-hashes - MIT License (c) 2022 Paul Miller (paulmillr.com) */
