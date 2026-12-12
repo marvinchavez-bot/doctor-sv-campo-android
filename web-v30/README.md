@@ -23,7 +23,11 @@ Se mantienen los nombres de la Parte 1: `formularios_enlaces`, `programacion_fin
 
 La implementación web de Apps Script atiende POST con sesión válida para `diario_datos` y `foto_diaria`; GET solo expone la versión. La lectura se autoriza por usuario y rol en SQL y filtra los comentarios internos. `habilitarPurgaDiariaDoctorSV` exige una lectura histórica real verificada antes de habilitar la purga.
 
-**El conector no está publicado ni autorizado en Apps Script desde esta entrega.** Las herramientas conectadas no permiten esa implementación. En producción siguen desactivados `worker_habilitado`, `lector_hibrido_listo` y `purga_habilitada`. Los datos originales se conservan. Las pruebas del conector son simuladas; no constituyen una copia real en Drive. La purga SQL no elimina binarios de Storage mediante SQL.
+**Actualización del 12 de diciembre de 2026:** el propietario autorizó `clasp` con la cuenta institucional. El conector quedó integrado en el proyecto existente `1qZZx9xxPEzmuVE9PNXW1vBdIWxiyCPlzPLWeJcX4i3oJKGVqkLrgKpvF`, implementación versión 90. `worker_habilitado`, `lector_hibrido_listo` y `purga_habilitada` están activos. Se comprobó la lectura real de 171 jornadas desde Drive, también después de purgar sus originales. La primera verificación final contabilizó 1.075 registros purgados con respaldo confirmado; el vaciado inicial continúa por lotes.
+
+El endpoint activo es `https://script.google.com/macros/s/AKfycbx676XFPljcZi9vwElD5dpUnOxfxRFvGNtFdhZb2m0N8V1fQ8c-6ChXT1LWcqNnoiIO/exec`. Se conservó el `doGet` existente y el despacho móvil de `doPost`; este último añade `diario_datos` y `foto_diaria`. `ArchivoDiarioIntegradoDoctorSV.gs` es la variante desplegada con handlers privados para respetar la protección de entradas del proyecto. No cargar ambas variantes juntas. Se retiró el instalador temporal autenticado tras la comprobación.
+
+El disparador diario funciona a las 03:30 de El Salvador; la continuación cada cinco minutos existe mientras hay cola. Se retiró el disparador `archivoDriveTrabajar_` anterior. Los avisos existentes siguen activos. Los registros recientes, abiertos, cambiados o sin copia confirmada se conservan; la purga SQL no elimina binarios de Storage mediante SQL. El historial ya archivado permanece en Drive.
 
 ## Validación
 

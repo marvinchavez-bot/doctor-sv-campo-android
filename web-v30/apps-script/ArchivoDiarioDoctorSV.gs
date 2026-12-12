@@ -2,13 +2,14 @@
 var DIARIO_VERSION='doctorsv-diario-v30';
 var DIARIO_TIPOS=['RUTAS_GPS','JORNADAS_MARCACIONES','INCIDENCIAS','LOGS'];
 function diarioConfig_(){
- var p=PropertiesService.getScriptProperties(),key=p.getProperty('SUPABASE_SERVICE_ROLE_KEY');
+ var p=PropertiesService.getScriptProperties(),key=p.getProperty('SUPABASE_SERVICE_ROLE_KEY')||p.getProperty('SUPABASE_SECRET_KEY');
  var url=p.getProperty('SUPABASE_URL')||'https://ypkfumskgcdfhofzjjbm.supabase.co';
  if(!key||!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url))throw Error('Configura las propiedades privadas de Supabase');
  return{p:p,key:key,url:url};
 }
 function diarioOwner_(){if(String(Session.getEffectiveUser().getEmail()).toLowerCase()!=='marvin.chavez@doctorsv.gob.sv')throw Error('Se requiere la cuenta institucional propietaria');}
-function diarioFetch_(path,method,body,binary){var c=diarioConfig_(),o={method:method,headers:{apikey:c.key,Authorization:'Bearer '+c.key},muteHttpExceptions:true,followRedirects:true};if(body!==undefined){o.contentType='application/json';o.payload=JSON.stringify(body);}var r=UrlFetchApp.fetch(c.url+path,o);if(r.getResponseCode()<200||r.getResponseCode()>=300)throw Error('SUPABASE_HTTP_'+r.getResponseCode());return binary?r.getBlob():JSON.parse(r.getContentText()||'null');}
+function diarioFetch_(path,method,body,binary){var c=diarioConfig_(),o={method:method,headers:c.key.startsWith('sb_secret_')?{apikey:c.key}:{apikey:c.key,Authorization:'Bearer '+c.key},muteHttpExceptions:true,followRedirects:true};if(body!==undefined){o.contentType='application/json';o.payload=JSON.stringify(body);}var r=UrlFetchApp.fetch(c.url+path,o);if(r.getResponseCode()<200||r.getResponseCode()>=300)throw Error('SUPABASE_HTTP_'+r.getResponseCode());return binary?r.getBlob():JSON.parse(r.getContentText()||'null');}
+function diarioEndpoint_(){return String(ScriptApp.getService().getUrl()||'').replace(/^https:\/\/script\.google\.com\/a\/[^/]+\/macros\//,'https://script.google.com/macros/');}
 function diarioRpc_(name,args){return diarioFetch_('/rest/v1/rpc/'+name,'post',args||{});}
 function diarioHash_(bytes){return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,bytes).map(function(b){return('0'+((b+256)%256).toString(16)).slice(-2);}).join('');}
 function diarioPrivado_(file){if(file.isTrashed()||!file.getOwner()||String(file.getOwner().getEmail()).toLowerCase()!=='marvin.chavez@doctorsv.gob.sv'||file.getSharingAccess()!==DriveApp.Access.PRIVATE)throw Error('El archivo debe ser privado y de la cuenta institucional');return file;}
@@ -55,7 +56,7 @@ function instalarArchivoDiarioDoctorSV(){
  diarioOwner_();var c=diarioConfig_();diarioRoot_();
  ScriptApp.getProjectTriggers().filter(function(t){return t.getHandlerFunction()==='iniciarArchivoDiarioDoctorSV';}).forEach(ScriptApp.deleteTrigger);
  ScriptApp.newTrigger('iniciarArchivoDiarioDoctorSV').timeBased().atHour(3).nearMinute(30).everyDays(1).inTimezone('America/El_Salvador').create();
- var url=ScriptApp.getService().getUrl();c.p.setProperty('DIARIO_PURGA','false');
+ var url=diarioEndpoint_();c.p.setProperty('DIARIO_PURGA','false');
  diarioRpc_('archivo_diario_configurar',{p_worker:true,p_lector_verificado:false,p_purga:false,p_endpoint:url||null});
  return{version:DIARIO_VERSION,diario:true,zona:'America/El_Salvador',purga:false};
 }
@@ -81,7 +82,7 @@ function continuarArchivoDiarioDoctorSV(){
  }finally{lock.releaseLock();}
 }
 function habilitarPurgaDiariaDoctorSV(){
- diarioOwner_();var c=diarioConfig_(),url=ScriptApp.getService().getUrl();
+ diarioOwner_();var c=diarioConfig_(),url=diarioEndpoint_();
  if(c.p.getProperty('DIARIO_LECTURA_VERIFICADA')!=='true'||!url)throw Error('Primero lee desde el Panel Web un respaldo real mediante este despliegue');
  diarioRpc_('archivo_diario_configurar',{p_worker:true,p_lector_verificado:true,p_purga:true,p_endpoint:url});c.p.setProperty('DIARIO_PURGA','true');return{purga:true};
 }
