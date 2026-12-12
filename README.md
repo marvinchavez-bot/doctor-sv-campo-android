@@ -4,14 +4,14 @@ Descarga la aplicación desde [Releases](https://github.com/marvinchavez-bot/doc
 
 ## Versión actual
 
-- Versión visible: **1.29**.
-- Código interno de Android: **59**.
-- [Descargar APK](https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v1.29/DoctorSV-Campo-1.29.apk).
-- [Compilación y validación automática](https://github.com/marvinchavez-bot/doctor-sv-campo-android/actions/runs/48990426861).
+- Versión visible: **1.0.0.29**.
+- Código interno de Android: **61**.
+- [Descargar APK](https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v1.0.0.29/DoctorSV-Campo-1.0.0.29.apk).
+- [Compilación y validación automática](https://github.com/marvinchavez-bot/doctor-sv-campo-android/actions/runs/48993294418).
 
 ## Publicar próximas actualizaciones
 
-1. Compilar la APK con la misma firma y un código interno mayor: 60, 61, etc.
+1. Compilar la APK con la misma firma y un código interno mayor: 62, 63, etc.
 2. Crear un nuevo release y adjuntar la APK firmada.
 3. Verificar su descarga y calcular su SHA-256.
 4. Actualizar `update.json` en la rama `main` con `versionName`, `versionCode`, `url`, `sha256` y `notes`.
@@ -24,7 +24,11 @@ Este repositorio distribuye instaladores. Las claves de firma, contraseñas, dat
 
 ## Compatibilidad
 
-La versión 1.29 conserva la firma de las versiones 26, 27 y 28 y se instala encima. Las versiones 25 o anteriores usan otra firma y requieren migración manual: sincronizar todos los envíos pendientes antes de desinstalar.
+La versión 1.0.0.29 conserva la firma de las versiones 26, 27, 28 y 1.29 y se instala encima. Las versiones 25 o anteriores usan otra firma y requieren migración manual: sincronizar todos los envíos pendientes antes de desinstalar.
+
+## Cambios de la versión 1.0.0.29
+
+Nombre de versión unificado en APK, web, manifiesto y Supabase. La consulta de Mapa del personal y Tracking está en la web para Admin, Monitores y Gerencia. Visitadores y Supervisores conservan su captura personal en APK y web; Safari registra en primer plano y avisa de la posible suspensión al bloquear la pantalla. La web conserva los puntos pendientes hasta confirmación y utiliza el heartbeat directo cada 180 segundos, igual que Android. La sesión de captura permite una jornada de ocho horas sin una caducidad de sesión anterior a ese plazo.
 
 ## Cambios de la versión 1.29
 

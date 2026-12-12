@@ -1,4 +1,4 @@
-# DoctorSV Campo Android 1.29
+# DoctorSV Campo Android 1.0.0.29
 
 Java / Android SDK 35 / JDK 17 / Gradle 8.11.1. Build with `./gradlew -p android testReleaseUnitTest lintRelease assembleRelease` from the repository root. Web assets are generated from `docs/` before each build; edit the versioned files, not the generated assets.
 
