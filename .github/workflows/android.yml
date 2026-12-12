@@ -2,7 +2,7 @@ name: Compilar DoctorSV Campo Android
 on:
   push:
     branches: [main]
-    paths: ['android/**', 'docs/**', '.github/workflows/android.yml']
+    paths: ['android/**']
   workflow_dispatch:
 permissions:
   contents: read

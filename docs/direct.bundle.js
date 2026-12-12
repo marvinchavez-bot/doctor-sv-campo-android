@@ -4029,6 +4029,7 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
   var ownToken = (t) => String(t || currentToken || "").replace(/^v2:/, "");
   async function rpc(name2, args = {}, jwt = null) {
     if (!/^[a-z][a-z0-9_]+$/.test(name2)) throw Error("RPC inv\xE1lido");
+    if (!window.DoctorAPK && window.DoctorV30?.rpcTransport) return window.DoctorV30.rpcTransport(name2, args, jwt || "");
     const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 15e3);
     let res;
     try {
@@ -4128,9 +4129,28 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
       const data = await bridgeArchive({ op: "datos", tipo, usuario, desde, hasta, clave, pagina });
       return { ...r, rows: data.rows };
     }
-    return { ...r, rows: r.vivos || [], archivoPendiente: !archiveReady() };
+    let rows = r.vivos || [];
+    if (pagina === 0 && window.DoctorWeb30?.dailyEnabled && archiveReady()) {
+      const daily = await bridgeArchive({ op: "diario_datos", tipo, usuario, desde, hasta, clave });
+      const merged = new Map(rows.map((x) => [String(x.clave), x]));
+      for (const x of daily.rows || []) if (x.purgado || !merged.has(String(x.clave))) merged.set(String(x.clave), x);
+      rows = [...merged.values()];
+    }
+    return { ...r, rows, archivoPendiente: !archiveReady() };
   }
   async function hybridAll(tipo, usuario, desde, hasta, clave = null) {
+    if (window.DoctorWeb30?.dailyEnabled && desde && hasta && Date.parse(hasta) - Date.parse(desde) > 31 * 864e5) {
+      if (Date.parse(hasta) - Date.parse(desde) > 366 * 864e5) throw Error("Consulta como m\xE1ximo un a\xF1o por rango");
+      const merged = /* @__PURE__ */ new Map();
+      let current = desde;
+      while (current <= hasta) {
+        const end = new Date(Math.min(Date.parse(current) + 30 * 864e5, Date.parse(hasta))).toISOString().slice(0, 10);
+        const part = await hybridAll(tipo, usuario, current, end, clave);
+        for (const row of part.rows) merged.set(String(row.clave), row);
+        current = new Date(Date.parse(end) + 864e5).toISOString().slice(0, 10);
+      }
+      return { rows: [...merged.values()], puede_haber_mas: false };
+    }
     const rows = /* @__PURE__ */ new Map();
     let archivoPendiente = false;
     for (let pagina = 0; pagina < 200; pagina++) {
@@ -4145,7 +4165,7 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
     const d = data.p_datos || {};
     const detail = data.p_accion === "incidentDetail" ? s.incidencias?.find((i) => i.folio === d.id) : null;
     const day = d.date || d.from || d.start || (detail?.reportado_en ? new Intl.DateTimeFormat("sv-SE", { timeZone: "America/El_Salvador" }).format(new Date(detail.reportado_en)) : null);
-    if (!day || day >= cutoffDay() || !archiveReady()) return;
+    if (!day || day > cutoffDay() || !archiveReady()) return;
     const user = d.employeeId || detail?.reportado_por || null;
     const map = { jornadas: "JORNADAS_MARCACIONES", incidencias: "INCIDENCIAS", permisos: "PERMISOS", tracking_rutas_diarias: "RUTAS_GPS" };
     for (const [table, type] of Object.entries(map)) {
@@ -4176,7 +4196,7 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
     }
   }
   function cutoffDay() {
-    const date2 = new Date(Date.now() - 7 * 864e5);
+    const date2 = new Date(Date.now() - (window.DoctorWeb30?.dailyEnabled ? 1 : 7) * 864e5);
     return new Intl.DateTimeFormat("sv-SE", { timeZone: "America/El_Salvador" }).format(date2);
   }
   async function storageJwt() {
@@ -4302,6 +4322,8 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
       currentToken = r2.token;
       catalogs = null;
       storageSession = null;
+      cache.clear();
+      rawSnapshots.clear();
       const snap = await dispatch("boot", r2.token, {});
       return { token: r2.token, user: snap.user };
     }
@@ -4450,7 +4472,17 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
     }
     return call(data);
   }
-  window.DoctorDirect = { rpc, dispatch, bridge: legacyBridge, hybrid, hybridAll, archiveReady, bridgeArchive, setToken, uploadEvidence, getCatalog: () => catalogs || rawSnapshots.get("boot"), planner: runPlanner, clearCache: () => {
+  window.DoctorDirect = { rpc, dispatch, bridge: legacyBridge, hybrid, hybridAll, archiveReady, bridgeArchive, setToken, uploadEvidence, photoUrl: async (uri) => {
+    const m = /^storage:\/\/([a-z0-9-]+)\/(.+)$/.exec(uri);
+    if (!m || !["incidencias-evidencias", "doctor-sv-adjuntos"].includes(m[1])) throw Error("Referencia de evidencia no v\xE1lida");
+    try {
+      return await signedStorage(m[1], m[2]);
+    } catch (error) {
+      if (!window.DoctorWeb30?.dailyEnabled || !archiveReady()) throw error;
+      const r = await bridgeArchive({ op: "foto_diaria", bucket: m[1], path: m[2] });
+      return URL.createObjectURL(new Blob([Buffer.from(r.base64, "base64")], { type: r.mime }));
+    }
+  }, getCatalog: () => catalogs || rawSnapshots.get("boot"), planner: runPlanner, clearCache: () => {
     cache.clear();
     requestEpoch++;
   }, CONFIG };

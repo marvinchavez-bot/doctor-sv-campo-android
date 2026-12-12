@@ -1,0 +1,1 @@
+{"private":true,"name":"doctorsv-panel-web-v30","version":"1.0.0","type":"module","dependencies":{"@supabase/supabase-js":"2.120.0"},"devDependencies":{"tailwindcss":"3.4.17","acorn":"8.15.0"}}
