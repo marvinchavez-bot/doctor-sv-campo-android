@@ -1,7 +1,7 @@
 {
   "versionName": "1.0.0.29",
-  "versionCode": 61,
+  "versionCode": 62,
   "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v1.0.0.29/DoctorSV-Campo-1.0.0.29.apk",
-  "sha256": "7fdfd4c71aa0812604c8f98f620b580e869db431d6003917281be1ebcc7563f1",
-  "notes": "DoctorSV Campo 1.0.0.29. Misma firma; actualización sobre las versiones 26, 27, 28 y 1.29 conservando los datos. Mapa diario e historial de recorridos, marcaciones y recuperación de tracking tras cierre de Admin. Captura web para visitadores y supervisores con Safari abierto; consulta del personal para Admin, Monitores y Gerencia en la web."
+  "sha256": "063d1eca6f986e4881d8d36259d4f7bdf137fda337ba0379efafa9f70fad1920",
+  "notes": "DoctorSV Campo 1.0.0.29 (código 62). GPS fresco de alta precisión en las cuatro marcaciones; cola local con envíos cada 3 minutos; mapas y auditoría para roles autorizados en APK y web; preguntas legibles y cierre de incidencias según Gerencia. Misma firma y conservación de datos."
 }
