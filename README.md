@@ -4,13 +4,14 @@ Descarga la aplicación desde [Releases](https://github.com/marvinchavez-bot/doc
 
 ## Versión actual
 
-- Versión visible: **1.0.0.28**.
-- Código interno de Android: **58**.
-- [Descargar APK](https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v1.0.0.28/DoctorSV-Campo-1.0.0.28.apk).
+- Versión visible: **1.29**.
+- Código interno de Android: **59**.
+- [Descargar APK](https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v1.29/DoctorSV-Campo-1.29.apk).
+- [Compilación y validación automática](https://github.com/marvinchavez-bot/doctor-sv-campo-android/actions/runs/48990426861).
 
 ## Publicar próximas actualizaciones
 
-1. Compilar la APK con la misma firma y un código interno mayor: 59, 60, etc. La siguiente versión visible puede ser 1.0.0.29.
+1. Compilar la APK con la misma firma y un código interno mayor: 60, 61, etc.
 2. Crear un nuevo release y adjuntar la APK firmada.
 3. Verificar su descarga y calcular su SHA-256.
 4. Actualizar `update.json` en la rama `main` con `versionName`, `versionCode`, `url`, `sha256` y `notes`.
@@ -23,7 +24,13 @@ Este repositorio distribuye instaladores. Las claves de firma, contraseñas, dat
 
 ## Compatibilidad
 
-La versión 28 conserva la firma de las versiones 26 y 27 y se instala encima. Las versiones 25 o anteriores usan otra firma y requieren migración manual: sincronizar todos los envíos pendientes antes de desinstalar.
+La versión 1.29 conserva la firma de las versiones 26, 27 y 28 y se instala encima. Las versiones 25 o anteriores usan otra firma y requieren migración manual: sincronizar todos los envíos pendientes antes de desinstalar.
+
+## Cambios de la versión 1.29
+
+Mapa del personal limitado al tracking abierto de hoy en El Salvador, historial separado con recorrido y marcaciones, inicio y fin de tracking y sitios de cinco servicios con colores. Reconciliación del cierre anticipado por Admin antes de reanudar o iniciar otra sesión, incluida una cola vacía. Preguntas de incidencias legibles y cierre siempre interno. Operaciones Android por PostgREST y guardado GPS local con envío cada 180 segundos.
+
+Las comprobaciones automáticas no sustituyen una prueba de GPS, sonido y vibración en un teléfono real. La purga del histórico se mantiene deshabilitada hasta verificar el respaldo y endpoint institucional de Drive.
 
 ## Cambios de la versión 28
 
