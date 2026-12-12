@@ -4,7 +4,7 @@
  const E=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const role=()=>state?.user?.accessRole||state?.user?.role;
  const mapViews=new Set(['hubMap','hubTrack','adminTracking']);
- const canMonitorMaps=()=>!window.DoctorAPK&&['admin','monitoreo','gerencia'].includes(role());
+ const canMonitorMaps=()=>['admin','monitoreo','gerencia'].includes(role());
  const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/El_Salvador'}).format(new Date());
  const cutoff=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/El_Salvador'}).format(new Date(Date.now()-7*86400000));
  const dateInput=v=>v?new Intl.DateTimeFormat('sv-SE',{timeZone:'America/El_Salvador',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(v)).replace(' ','T'):'';
