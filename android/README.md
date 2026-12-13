@@ -1,6 +1,8 @@
 # DoctorSV Campo Android 10.0.0.30 — Parte 3
 
-Java y Kotlin 2.2.21 / compile SDK 36 / target SDK 35 / min SDK 26 / JDK 17 / Gradle 8.11.1. Nombre visible `10.0.0.30`, código interno `63`. Compila desde la raíz con `android/gradlew -p android testReleaseUnitTest lintRelease assembleRelease`. Los recursos de interfaz se generan desde `docs/` y `android/ui/` antes de cada compilación. `activity_main.xml` aloja la interfaz compartida; el GPS, la cola SQLite, la cámara, los enlaces y el transporte SDK usan código Android nativo.
+Java y Kotlin 2.2.21 / compile SDK 36 / target SDK 35 / min SDK 26 / JDK 17 / Gradle 8.11.1. Nombre visible `10.0.0.30`, código interno `64`. Compila desde la raíz con `android/gradlew -p android testReleaseUnitTest lintRelease assembleRelease`. Los recursos de interfaz se generan desde `docs/` y `android/ui/` antes de cada compilación. `activity_main.xml` aloja la interfaz compartida; el GPS, la cola SQLite, la cámara, los enlaces y el transporte SDK usan código Android nativo.
+
+La revisión 64 incorpora `DoctorAndroid.appVersion()` y dirige Buscar actualizaciones al actualizador nativo una sola vez. Contrasta los manifiestos de Supabase y GitHub, verifica URL, hash, paquete, código y firma, y reanuda la descarga al regresar del permiso de instalación. La APK anterior sin este puente necesita una instalación directa sobre la existente para recuperar el actualizador. El certificado se conserva; no desinstalar.
 
 `SupabaseGateway.kt` usa supabase-kt 3.2.6, PostgREST y Ktor OkHttp 3.3.1 con un único cliente reutilizable. No instala el módulo Functions. Conserva la sesión de aplicación cifrada con Android Keystore; no vuelve a iniciar sesión para cada lote. La clave incluida es publicable. La prueba del transporte confirma una sola llamada RPC para un array y que no se envía una clave publicable como JWT Bearer.
 

@@ -31,4 +31,6 @@ El disparador diario funciona a las 03:30 de El Salvador; la continuación cada 
 
 ## Validación
 
+**Entrada web actualizada, implementación 91:** `doGet` sirve el panel publicado en Pages mediante `PanelWebActualizado.gs`, con base absoluta, revisión `web30-r64` y caché comprimida de 60 segundos. Así la URL institucional incluye las pestañas de Excel y gestión de rutas del panel actual. Se conservan `doPost`, los disparadores y el respaldo diario. La versión 90 mencionada arriba corresponde a la activación inicial del respaldo.
+
 17 grupos de pruebas de navegador sin errores JavaScript ni llamadas a Edge Functions; 22 verificaciones SQL reversibles; 11 grupos simulados del conector diario. No equivale a una prueba de carga con 100 teléfonos ni a una prueba física de GPS. Esta entrega no cambia el código Android, la versión instalada ni genera una APK.
