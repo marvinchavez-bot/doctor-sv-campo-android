@@ -2232,6 +2232,7 @@ const qa3CountsBellBefore=paintManagementBell;paintManagementBell=function(...ar
 // Jornada: solo entrada y salida requieren sitio. Tracking: inicio y cierre en sitio.
 function jornadaLocationRequired(button){return button.dataset.cmd!=='mark'||[0,3].includes(Number(button.dataset.step));}
 function jornadaPaintButtons(status=qaGeoStatus){
+ if(window.DoctorAPK&&window.DoctorField30?.paintControls){DoctorField30.paintControls();return;}
  for(const button of document.querySelectorAll('[data-cmd=startTrack],[data-cmd=stopTrack],[data-cmd=mark]')){
   const cmd=button.dataset.cmd,step=Number(button.dataset.step),isMark=cmd==='mark';
   const sequenceBlocked=isMark&&(step!==Number(state.step)||step===0&&!state.track);

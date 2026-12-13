@@ -4380,7 +4380,7 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
     }
     if (action === "appendPoints" && !window.DoctorAPK) {
       const points = data.points || [], h = createHash("sha256").update(JSON.stringify([data.sessionId, points])).digest("hex"), uuid = [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20, 32)].join("-");
-      const r2 = await rpc("doctor_v2_heartbeat", { p_token: currentToken, p_sesion: Number(String(data.sessionId).replace(/^v2:/, "")), p_dispositivo: data.deviceId, p_solicitud: uuid, puntos_ruta: points.map(({ id, at, lat, lng, accuracy, mock }) => ({ id, at, lat, lng, accuracy, mock: mock === true })) });
+      const r2 = await rpc("registrar_batch_gps", { p_token: currentToken, p_sesion: Number(String(data.sessionId).replace(/^v2:/, "")), p_dispositivo: data.deviceId, p_solicitud: uuid, puntos_ruta: points.map(({ id, at, lat, lng, accuracy, mock }) => ({ id, at, lat, lng, accuracy, mock: mock === true })) });
       if (r2.closed) window.dispatchEvent(new CustomEvent("doctorWebTrackingClosed", { detail: { sessionId: data.sessionId } }));
       return r2;
     }

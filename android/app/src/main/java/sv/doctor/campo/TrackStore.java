@@ -126,6 +126,7 @@ final class TrackStore extends SQLiteOpenHelper {
     }
 
     synchronized void requestStop() throws Exception {
+        this.prefs.edit().putBoolean("capture-permitted", false).apply();
         JSONObject jSONObjectConfig = config();
         if (jSONObjectConfig != null && !jSONObjectConfig.has("stoppedAt")) {
             jSONObjectConfig.put("stoppedAt", Instant.now().toString());

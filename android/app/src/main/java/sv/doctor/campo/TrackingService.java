@@ -26,7 +26,7 @@ public class TrackingService extends Service {
   // No smoothing or synthetic points: retain the real accepted fix.
   store.add(new JSONObject().put("id",UUID.randomUUID().toString()).put("lat",l.getLatitude()).put("lng",l.getLongitude()).put("accuracy",l.getAccuracy()).put("at",Instant.ofEpochMilli(l.getTime()).toString()).put("mock",false));last=new Location(l);acceptedAt=now;update("GPS activo · "+store.count()+" puntos pendientes");
  }catch(Exception e){stopGps();store.error(e.getMessage());update("Captura pausada; puntos conservados. Abre la app");}}
- private void flush(){try{JSONObject before=store.config();if(before!=null&&!before.has("stoppedAt")&&!store.capturePermitted())return;NativeSender.drain(this);JSONObject c=store.config();if(c==null){main.post(this::shutdown);return;}if(c.has("stoppedAt")){stopping=true;main.post(this::stopGps);PendingPointsWorker.enqueue(this);main.post(this::shutdown);}else update("GPS activo · puntos guardados en el teléfono");}
+ private void flush(){try{NativeSender.drain(this);JSONObject c=store.config();if(c==null){main.post(this::shutdown);return;}if(c.has("stoppedAt")){stopping=true;main.post(this::stopGps);PendingPointsWorker.enqueue(this);main.post(this::shutdown);}else update("GPS activo · puntos guardados en el teléfono");}
   catch(Exception e){store.error(e.getMessage());update("Sin conexión: puntos conservados para reintentar");if(stopping){PendingPointsWorker.enqueue(this);main.post(this::shutdown);}}}
  private Notification notification(String text){PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);return new Notification.Builder(this,"tracking").setSmallIcon(R.drawable.ic_doctor).setLargeIcon(NotificationPolicy.brandIcon(this)).setContentTitle("Doctor SV Campo · Tracking").setContentText(text).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true).build();}
  private void update(String text){getSystemService(NotificationManager.class).notify(51,notification(text));}
@@ -35,3 +35,4 @@ public class TrackingService extends Service {
  @Override public void onDestroy(){stopGps();if(heartbeat!=null)heartbeat.cancel(false);network.shutdown();unregisterReceiver(receiver);main.removeCallbacksAndMessages(null);super.onDestroy();}
  @Override public IBinder onBind(Intent intent){return null;}
 }
+
