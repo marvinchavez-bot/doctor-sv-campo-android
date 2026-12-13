@@ -4441,6 +4441,16 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
     if (!p.confirmado) await storage.upload(p.storage_path, bytes, file.type);
     return solicitud;
   }
+  async function uploadPhotoV30(folio, solicitud, input) {
+    const file = await compressPhoto(input), bytes = new Uint8Array(await file.arrayBuffer());
+    const saved = await rpc("reservar_foto_incidencia", { p_token: currentToken, p_incidencia: folio, p_solicitud: solicitud, p_nombre: file.name, p_mime: file.type, p_bytes: bytes.length, p_sha256: createHash("sha256").update(bytes).digest("hex"), p_md5: Buffer.from(md5(bytes)).toString("hex") });
+    const jwt = await storageJwt();
+    if (!saved.confirmado_en) {
+      const response = await fetch(CONFIG.supabaseUrl + "/storage/v1/object/" + storagePath(saved.bucket, saved.storage_path), { method: "POST", headers: { apikey: CONFIG.publishableKey, Authorization: "Bearer " + jwt, "Content-Type": file.type, "x-upsert": "false" }, body: bytes, credentials: "omit" });
+      if (!response.ok && ![400, 409].includes(response.status)) throw Error("La fotograf\xEDa queda pendiente. Reintenta al recuperar conexi\xF3n.");
+    }
+    return rpc("confirmar_foto_incidencia", { p_token: currentToken, p_foto: saved.id }, jwt);
+  }
   var serviceCatalog = null;
   var serviceCatalogToken = "";
   async function runPlanner(op, data, t) {
@@ -4472,7 +4482,7 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
     }
     return call(data);
   }
-  window.DoctorDirect = { rpc, dispatch, bridge: legacyBridge, hybrid, hybridAll, archiveReady, bridgeArchive, setToken, uploadEvidence, photoUrl: async (uri) => {
+  window.DoctorDirect = { rpc, dispatch, bridge: legacyBridge, hybrid, hybridAll, archiveReady, bridgeArchive, setToken, uploadEvidence, uploadPhotoV30, photoUrl: async (uri) => {
     const m = /^storage:\/\/([a-z0-9-]+)\/(.+)$/.exec(uri);
     if (!m || !["incidencias-evidencias", "doctor-sv-adjuntos"].includes(m[1])) throw Error("Referencia de evidencia no v\xE1lida");
     try {

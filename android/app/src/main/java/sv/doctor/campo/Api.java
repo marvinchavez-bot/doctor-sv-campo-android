@@ -15,14 +15,8 @@ final class Api {
  static String token(String token){return token==null?"":token.replaceFirst("^v2:","");}
  static JSONObject rpc(String name,JSONObject args)throws Exception{
   if(!name.matches("[a-z][a-z0-9_]+"))throw new IOException("RPC inválido");
-  HttpURLConnection c=(HttpURLConnection)new URL(BASE+"/rest/v1/rpc/"+name).openConnection();
-  c.setInstanceFollowRedirects(false);c.setConnectTimeout((int)requestTimeoutMillis);c.setReadTimeout((int)requestTimeoutMillis);
-  c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("apikey",PublicConfig.API_KEY);c.setRequestProperty("Content-Type","application/json");
-  try{byte[] payload=args.toString().getBytes(StandardCharsets.UTF_8);c.setFixedLengthStreamingMode(payload.length);try(OutputStream out=c.getOutputStream()){out.write(payload);}
-   int status=c.getResponseCode();String text=read(status<400?c.getInputStream():c.getErrorStream(),12*1024*1024);Object data=new JSONTokener(text).nextValue();
-   if(status<200||status>=300)throw new IOException(data instanceof JSONObject?((JSONObject)data).optString("message","No se pudo completar la consulta"):"Servidor no disponible ("+status+")");
-   if(!(data instanceof JSONObject))return new JSONObject().put("result",data);return(JSONObject)data;
-  }finally{c.disconnect();}
+  Object data=new JSONTokener(SupabaseGateway.rpc(name,args.toString())).nextValue();
+  if(!(data instanceof JSONObject))return new JSONObject().put("result",data);return(JSONObject)data;
  }
  static Object call(String method,JSONArray args)throws Exception{
   if("androidUpdate".equals(method))return rpc("doctor_apk_version",new JSONObject());

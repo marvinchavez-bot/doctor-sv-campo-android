@@ -1,8 +1,16 @@
-# DoctorSV Campo Android 1.0.0.29
+# DoctorSV Campo Android 10.0.0.30 — Parte 3
 
-Java / Android SDK 35 / JDK 17 / Gradle 8.11.1. Build with `./gradlew -p android testReleaseUnitTest lintRelease assembleRelease` from the repository root. Web assets are generated from `docs/` before each build; edit the versioned files, not the generated assets.
+Java y Kotlin 2.2.21 / compile SDK 36 / target SDK 35 / min SDK 26 / JDK 17 / Gradle 8.11.1. Nombre visible `10.0.0.30`, código interno `63`. Compila desde la raíz con `android/gradlew -p android testReleaseUnitTest lintRelease assembleRelease`. Los recursos de interfaz se generan desde `docs/` y `android/ui/` antes de cada compilación. `activity_main.xml` aloja la interfaz compartida; el GPS, la cola SQLite, la cámara, los enlaces y el transporte SDK usan código Android nativo.
 
-The native foreground location service keeps acknowledged points in the existing SQLite queue, captures every 30 seconds with at least 20 metres of movement, and uploads batches every 180 seconds using PostgREST. Closing a shift pauses capture, flushes pending points and stops GPS. Remote Admin closure is reconciled before resuming or starting another session, including an empty queue. Only explicit server acknowledgements remove queued points.
+`SupabaseGateway.kt` usa supabase-kt 3.2.6, PostgREST y Ktor OkHttp 3.3.1 con un único cliente reutilizable. No instala el módulo Functions. Conserva la sesión de aplicación cifrada con Android Keystore; no vuelve a iniciar sesión para cada lote. La clave incluida es publicable. La prueba del transporte confirma una sola llamada RPC para un array y que no se envía una clave publicable como JWT Bearer.
+
+El servicio conserva puntos pendientes en SQLite y retira únicamente los IDs confirmados por el servidor. Filtra movimiento menor de 15 m y guarda un nuevo punto al transcurrir dos minutos con movimiento o superar 40 m. El proveedor puede entregar menos muestras según el sistema y la señal. Envía arrays a `registrar_batch_gps` cada 180 segundos cuando hay puntos; no hace INSERT individual por punto. Sin puntos no envía un lote vacío cada tres minutos: la reconciliación en reposo se espacia a quince minutos, además de la consulta de jornada mientras la pantalla está abierta. Los fallos aplican espera exponencial persistida de 30 segundos a 30 minutos. El cierre pausa captura, conserva y envía pendientes. Sincronizar manualmente permite un reintento explícito.
+
+Radiólogo tiene solo Marcación, GPS puntual al pulsar y nunca captura continua. Visitador inicia/finaliza en los sitios de su ruta del día. Supervisor inicia en sitio verificado y puede cerrar desde cualquier lugar al cumplir el tiempo o tener aprobación. La duración de 4/8 horas proviene de `obtener_resumen_jornada`, con la programación de fin de semana calculada en SQL. La aprobación anticipada habilita a la vez cierre de tracking y jornada; no suprime la geocerca del Visitador.
+
+`field30.js` incluye supervisor con equipo actualizado cada 90 segundos y botón manual, enlaces externos abiertos mediante `ACTION_VIEW`, selección acumulable de cámara/galería de hasta cinco fotos, eliminación individual y cola IndexedDB por propietario. Cada foto se reserva con UUID y huellas, se sube a `incidencias-evidencias` y se confirma con JWT vinculado. Las URLs privadas se materializan en `incidencias.fotos_urls` en SQL. Un fallo en la tercera foto retoma esa misma foto sin crear otra incidencia. No se guarda Base64 en Postgres.
+
+Asignación de rutas está disponible en APK y Web para Admin, Monitoreo y Supervisor. Lee las seis columnas de `PLANTILLA_VISITAS_VISITADOR.xlsx`, primera hoja, con previsualización y errores por fila. La plantilla real de siete filas fue leída para verificar encabezados y seriales; no se importaron sus ejemplos automáticamente. Solo Admin puede editar fecha, tipo y sitios o eliminar una asignación. La eliminación es lógica y conserva sitios visitados y GPS; las escrituras validan versión para bloquear cambios simultáneos. Las migraciones aplicadas están en `android/sql/`.
 
 GPS marks require enabled high accuracy, an authentic fresh fix under 15 seconds and accuracy at most 60 metres. The server enforces role, time, ownership and geofences. The people map shows only today's open tracking; historic sessions, route points and shift marks remain in Tracking.
 
@@ -10,4 +18,4 @@ GitHub Actions builds an unsigned artifact. Signing material is deliberately abs
 
 Automated checks cover server transitions, current-day map filtering, historical records, WebView UI flows, GPS policy, compilation and lint. A real handset is still required to validate vendor background restrictions, actual GPS accuracy, sound and vibration.
 
-Drive archival remains gated until the institutional Apps Script endpoint and scheduled archival are deployed and verified; existing Supabase records are preserved in the meantime.
+El respaldo diario institucional y la lectura híbrida de Drive ya están activos y verificados. La purga solo retira originales con copia confirmada. La interfaz compartida conserva ese lector en esta APK.

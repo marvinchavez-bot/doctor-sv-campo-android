@@ -51,6 +51,14 @@ final class TrackStore extends SQLiteOpenHelper {
         return string;
     }
 
+    synchronized String role(){return prefs.getString("field-role","");}
+    synchronized void role(String value){prefs.edit().putString("field-role",value).apply();}
+    synchronized boolean capturePermitted(){return prefs.getBoolean("capture-permitted",false)&&FieldPolicy.continuous(role());}
+    synchronized void fieldState(JSONObject state){JSONObject journey=state.optJSONObject("jornada");String role=state.optString("rol");prefs.edit().putString("field-role",role).putBoolean("capture-permitted",FieldPolicy.capture(role,journey!=null&&!journey.isNull("inicio"),journey!=null&&!journey.isNull("fin"))).apply();}
+    synchronized boolean uploadAllowed(){return System.currentTimeMillis()>=prefs.getLong("retry-at",0);}
+    synchronized void uploadFailed(){int failures=prefs.getInt("upload-failures",0)+1;prefs.edit().putInt("upload-failures",failures).putLong("retry-at",System.currentTimeMillis()+FieldPolicy.retryDelay(failures)).apply();}
+    synchronized void uploadSucceeded(){prefs.edit().remove("upload-failures").remove("retry-at").apply();}
+
     private SecretKey key() throws Exception {
         KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
         keyStore.load(null);
