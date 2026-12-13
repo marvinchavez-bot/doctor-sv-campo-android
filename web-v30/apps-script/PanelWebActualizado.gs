@@ -4,7 +4,13 @@ function panelWebActualizado_() {
   var revision = 'web30-r64';
   var cache = CacheService.getScriptCache();
   var clave = 'panel-html-' + revision;
-  var comprimido = cache.get(clave);
+  var cantidad = Number(cache.get(clave) || 0);
+  var comprimido = '';
+  for (var i = 0; i < cantidad; i++) {
+    var parte = cache.get(clave + '-' + i);
+    if (!parte) { comprimido = ''; break; }
+    comprimido += parte;
+  }
   var html;
   if (comprimido) {
     html = Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(comprimido))).getDataAsString('UTF-8');
@@ -18,7 +24,11 @@ function panelWebActualizado_() {
     }
     html = html.replace(/<head>/i, '<head><base href="' + origen + '" target="_top">');
     comprimido = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(html, 'text/html')).getBytes());
-    if (comprimido.length < 95000) cache.put(clave, comprimido, 60);
+    var partes = {};
+    cantidad = Math.ceil(comprimido.length / 80000);
+    for (var j = 0; j < cantidad; j++) partes[clave + '-' + j] = comprimido.slice(j * 80000, (j + 1) * 80000);
+    partes[clave] = String(cantidad);
+    cache.putAll(partes, 60);
   }
   return HtmlService.createHtmlOutput(html).setTitle('Doctor SV Campo')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');

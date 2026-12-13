@@ -1,7 +1,7 @@
 {
   "versionName": "10.0.0.30",
-  "versionCode": 63,
-  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.30/DoctorSV-Campo-10.0.0.30.apk",
-  "sha256": "27f0d56bf72ce148d56b52c6d69d29860ddd6ca7fdd1188be7611812c02ab1d9",
-  "notes": "DoctorSV Campo 10.0.0.30 (código 63). Cierre anticipado y contador para el personal de campo; media jornada de 4 horas; Radiólogo con GPS puntual; cinco fotos con reintento; rutas por Excel para Admin, Monitoreo y Supervisor y edición/eliminación solo por Admin. Envío GPS por lotes y misma firma de la versión actual."
+  "versionCode": 64,
+  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.30-r64/DoctorSV-Campo-10.0.0.30-r64.apk",
+  "sha256": "198aaf213b9af501f9299c43f5f16e9b01b80387132b0a8c3bc1888810e095e5",
+  "notes": "Corrige la versión instalada y el botón Buscar actualizaciones. Continúa la descarga al autorizar Android. Mantiene rutas Excel, edición de rutas por Admin y las funciones de campo. Misma firma; instalar encima sin desinstalar."
 }
