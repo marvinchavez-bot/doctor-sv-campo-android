@@ -53,10 +53,10 @@ BEGIN
  IF p_accion='listar' THEN
   SELECT jsonb_build_object('rows',coalesce(jsonb_agg(to_jsonb(x) ORDER BY x.fecha DESC,x.personal_id),'[]'),'server_time',ahora) INTO outcome FROM(
    WITH abiertos AS(SELECT personal_id,fecha FROM doctor_v2.jornadas WHERE inicio IS NOT NULL AND fin IS NULL UNION SELECT personal_id,(inicio AT TIME ZONE 'America/El_Salvador')::date FROM doctor_v2.tracking_sesiones WHERE fin IS NULL)
-   SELECT p.id personal_id,concat_ws(' ',p.nombres,p.apellidos) nombre,p.rol,d.fecha,j.id jornada_id,j.inicio,j.salida_anticipada_aprobada,
+   SELECT p.id personal_id,concat_ws(' ',p.nombres,p.apellidos) nombre,p.rol,d.fecha,jd.id jornada_id,jd.inicio,jd.salida_anticipada_aprobada,
    (SELECT min(t.id) FROM doctor_v2.tracking_sesiones t WHERE t.personal_id=p.id AND (t.inicio AT TIME ZONE 'America/El_Salvador')::date=d.fecha AND t.fin IS NULL) tracking_id,
    (SELECT r.motivo FROM doctor_v2.tracking_cierre_solicitudes r JOIN doctor_v2.tracking_sesiones t ON t.id=r.sesion_id WHERE t.personal_id=p.id AND (t.inicio AT TIME ZONE 'America/El_Salvador')::date=d.fecha AND r.resuelto_en IS NULL ORDER BY r.creado_en DESC LIMIT 1) solicitud_motivo
-   FROM abiertos d JOIN doctor_v2.personal p ON p.id=d.personal_id LEFT JOIN doctor_v2.jornadas j ON j.personal_id=d.personal_id AND j.fecha=d.fecha ORDER BY d.fecha DESC,p.id LIMIT 300)x;
+   FROM abiertos d JOIN doctor_v2.personal p ON p.id=d.personal_id LEFT JOIN doctor_v2.jornadas jd ON jd.personal_id=d.personal_id AND jd.fecha=d.fecha ORDER BY d.fecha DESC,p.id LIMIT 300)x;
   RETURN outcome;
  END IF;
  IF p_accion NOT IN('autorizar','finalizar') OR pid IS NULL OR length(btrim(coalesce(p_motivo,''))) NOT BETWEEN 10 AND 1500 THEN RAISE EXCEPTION 'Persona, acción y motivo de 10 a 1500 caracteres son obligatorios';END IF;
