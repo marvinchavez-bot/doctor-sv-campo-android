@@ -1,7 +1,7 @@
 {
   "versionName": "10.0.0.30",
-  "versionCode": 64,
-  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.30-r64/DoctorSV-Campo-10.0.0.30-r64.apk",
-  "sha256": "198aaf213b9af501f9299c43f5f16e9b01b80387132b0a8c3bc1888810e095e5",
-  "notes": "Corrige la versión instalada y el botón Buscar actualizaciones. Continúa la descarga al autorizar Android. Mantiene rutas Excel, edición de rutas por Admin y las funciones de campo. Misma firma; instalar encima sin desinstalar."
+  "versionCode": 65,
+  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.30-r65/DoctorSV-Campo-10.0.0.30-r65.apk",
+  "sha256": "4e2c08898189660e4aa4adb507bc7169330195721e70fd7c2a2bb8f913f6e1a7",
+  "notes": "Jornada fin de semana 4h/8h visible para Admin, Monitoreo y Supervisor. Solo sábado y domingo, antes de iniciar jornada. Al cumplir 4h programadas se habilita finalizar jornada/tracking manteniendo GPS. Autorizar fuera de sitio y cierre anticipado: solo Admin."
 }

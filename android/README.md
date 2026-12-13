@@ -22,4 +22,6 @@ Automated checks cover server transitions, current-day map filtering, historical
 
 El respaldo diario institucional y la lectura híbrida de Drive ya están activos y verificados. La purga solo retira originales con copia confirmada. La interfaz compartida conserva ese lector en esta APK.
 
-`nLa revisión 65 muestra Jornada fin de semana · 4h / 8h a Admin, Monitoreo y Supervisor durante toda la semana. Solo programa sábado/domingo futuros o de hoy antes del inicio. Usa la duración del servidor para el contador y el desbloqueo del cierre, y reserva autorizar fuera de sitio/cierre anticipado a Admin.
+
+La revisión 65 muestra Jornada fin de semana · 4h / 8h a Admin, Monitoreo y Supervisor durante toda la semana. Solo programa sábado/domingo futuros o de hoy antes del inicio. Usa la duración del servidor para el contador y el desbloqueo del cierre, y reserva autorizar fuera de sitio/cierre anticipado a Admin.
+
