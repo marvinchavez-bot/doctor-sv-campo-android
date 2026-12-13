@@ -19,6 +19,7 @@ async function rpcTransport(name,args,jwt=''){
 }
 const COLUMNS=['IDENTIFICADOR INTERNO SUCURSAL','SUCURSAL','TIPO DE VISITA','FECHA VISITA IDEAL','NÚMERO DE VISITADOR','IDENTIFICACIÓN DEL SUPERVISOR'];
 const norm=v=>String(v??'').trim().toUpperCase();
+const siteName=v=>norm(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('FARMACIAS','FARMACIA').replace(/\s+/g,' ');
 function excelDate(value,date1904=false){
  let text;
  if(typeof value==='number'){
@@ -30,8 +31,13 @@ function excelDate(value,date1904=false){
  const d=new Date(text+'T00:00:00Z');if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==text)throw Error('La fecha no existe');return text;
 }
 function validateRoute(row,ctx){
- const errors=[];const user=ctx.personal.find(p=>norm(p.id)===row.visitador_id);const site=ctx.sitios.find(s=>norm(s.id)===row.sitio_id);const sup=ctx.personal.find(p=>norm(p.id)===row.supervisor_id&&p.rol==='supervisor');
- if(!site)errors.push('Código de sucursal inexistente o inactivo');else if(row.sucursal&&norm(row.sucursal)!==norm(site.nombre))errors.push('SUCURSAL no corresponde al identificador interno');
+ const errors=[];const user=ctx.personal.find(p=>norm(p.id)===row.visitador_id);let matches=ctx.sitios.filter(s=>norm(s.id)===norm(row.sitio_id)||(s.codigos_externos||[]).some(c=>norm(c)===norm(row.sitio_id)));if(matches.length>1&&row.sucursal)matches=matches.filter(s=>norm(s.id)===norm(row.sitio_id)||[s.nombre,...(s.nombres_alias||[])].some(n=>siteName(n)===siteName(row.sucursal)));const site=matches.length===1?matches[0]:null;const sup=ctx.personal.find(p=>norm(p.id)===row.supervisor_id&&p.rol==='supervisor');
+ if(matches.length>1)errors.push('Código compartido entre servicios; usa el ID interno: '+matches.map(s=>s.id).join(' / '));
+ else if(!site)errors.push('Código de sucursal inexistente o inactivo');
+ else {
+  if(row.sucursal&&![site.nombre,...(site.nombres_alias||[])].some(n=>siteName(n)===siteName(row.sucursal)))errors.push('SUCURSAL no corresponde al identificador interno');
+  row.codigo_original??=row.sitio_id;row.sitio_id=site.id;
+ }
  if(!user||!['visitador','supervisor'].includes(user.rol))errors.push('Personal inexistente o sin rol de rutas');
  if(!sup)errors.push('Supervisor inexistente o inactivo');
  if(user?.rol==='visitador'&&sup&&user.supervisor_id!==sup.id)errors.push('El supervisor no corresponde al visitador');
