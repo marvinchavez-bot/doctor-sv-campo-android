@@ -1,6 +1,6 @@
 # DoctorSV Campo Android 10.0.0.30 — Parte 3
 
-Java y Kotlin 2.2.21 / compile SDK 36 / target SDK 35 / min SDK 26 / JDK 17 / Gradle 8.11.1. Nombre visible `10.0.0.30`, código interno `66`. Compila desde la raíz con `android/gradlew -p android testReleaseUnitTest lintRelease assembleRelease`. Los recursos de interfaz se generan desde `docs/` y `android/ui/` antes de cada compilación. `activity_main.xml` aloja la interfaz compartida; el GPS, la cola SQLite, la cámara, los enlaces y el transporte SDK usan código Android nativo.
+Java y Kotlin 2.2.21 / compile SDK 36 / target SDK 35 / min SDK 26 / JDK 17 / Gradle 8.11.1. Nombre visible `10.0.0.30`, código interno `67`. Compila desde la raíz con `android/gradlew -p android testReleaseUnitTest lintRelease assembleRelease`. Los recursos de interfaz se generan desde `docs/` y `android/ui/` antes de cada compilación. `activity_main.xml` aloja la interfaz compartida; el GPS, la cola SQLite, la cámara, los enlaces y el transporte SDK usan código Android nativo.
 
 La revisión 64 incorpora `DoctorAndroid.appVersion()` y dirige Buscar actualizaciones al actualizador nativo una sola vez. Contrasta los manifiestos de Supabase y GitHub, verifica URL, hash, paquete, código y firma, y reanuda la descarga al regresar del permiso de instalación. La APK anterior sin este puente necesita una instalación directa sobre la existente para recuperar el actualizador. El certificado se conserva; no desinstalar.
 
@@ -27,3 +27,5 @@ La revisión 65 muestra Jornada fin de semana · 4h / 8h a Admin, Monitoreo y Su
 
 
 La revisión 66 limita Asistencia y jornadas a Admin, con navegación y consulta administrativa protegidas. Mi jornada conserva las marcaciones propias del personal de campo.
+
+La revisión 67 incorpora el reporte directo de Horas por jornada, menú agrupado, iconos en todos los botones y Cerrar sesión al final. Mantiene las restricciones de Admin y la programación de 4h/8h del fin de semana.
