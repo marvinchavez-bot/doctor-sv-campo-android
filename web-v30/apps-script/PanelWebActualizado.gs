@@ -1,7 +1,7 @@
 /** Entrada institucional al panel publicado. Conserva doPost y el archivo diario. */
 function panelWebActualizado_() {
   var origen = 'https://marvinchavez-bot.github.io/doctor-sv-campo-android/';
-  var revision = 'web30-r65';
+  var revision = 'web30-r7103';
   var cache = CacheService.getScriptCache();
   var clave = 'panel-html-' + revision;
   var cantidad = Number(cache.get(clave) || 0);
@@ -13,8 +13,9 @@ function panelWebActualizado_() {
   }
   var html;
   if (comprimido) {
-    html = Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(comprimido))).getDataAsString('UTF-8');
-  } else {
+    try { html = Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(comprimido), 'application/x-gzip', 'panel.html.gz')).getDataAsString('UTF-8'); } catch (errorCache) { comprimido = ''; }
+  }
+  if (!html) {
     var respuesta = UrlFetchApp.fetch(origen + '?revision=' + revision, {
       headers: {'Cache-Control': 'no-cache'}, muteHttpExceptions: true
     });
