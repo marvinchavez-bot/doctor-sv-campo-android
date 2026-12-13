@@ -1,7 +1,7 @@
 {
   "versionName": "10.0.0.30",
-  "versionCode": 67,
-  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.30-r67/DoctorSV-Campo-10.0.0.30-r67.apk",
-  "sha256": "a46ff5649c5938712277520cde79b6fcfb2e066c6ea8d9c81eb829473640724e",
-  "notes": "Horas por jornada corregido con consulta directa. Menús ordenados y agrupados, iconos en todos los botones y Cerrar sesión al final. Conserva permisos exclusivos de Admin y programación de 4h/8h los fines de semana. Misma firma; instalar sin desinstalar."
+  "versionCode": 68,
+  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.30-r68/DoctorSV-Campo-10.0.0.30-r68.apk",
+  "sha256": "4b413ecec8d2262bf2bc4e9a8b204622a964ec1b3b4d42303dc3835ea0a2f51e",
+  "notes": "Tracking y marcaciones en sitios verificados a 100 m: sin ruta usa el catálogo y con ruta valida sitios asignados. Menú Cierre anticipado para Admin y Monitoreo: autoriza al titular para finalizar en sitio. Fin de jornada cierra tracking y detiene GPS. Correcciones de mapas, búsqueda, logs y selección de menú."
 }
