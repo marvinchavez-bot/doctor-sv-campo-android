@@ -1,7 +1,7 @@
 {
   "versionName": "10.0.0.30",
-  "versionCode": 68,
-  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.30-r68/DoctorSV-Campo-10.0.0.30-r68.apk",
-  "sha256": "4b413ecec8d2262bf2bc4e9a8b204622a964ec1b3b4d42303dc3835ea0a2f51e",
-  "notes": "Tracking y marcaciones en sitios verificados a 100 m: sin ruta usa el catálogo y con ruta valida sitios asignados. Menú Cierre anticipado para Admin y Monitoreo: autoriza al titular para finalizar en sitio. Fin de jornada cierra tracking y detiene GPS. Correcciones de mapas, búsqueda, logs y selección de menú."
+  "versionCode": 69,
+  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.30-r69/DoctorSV-Campo-10.0.0.30-r69.apk",
+  "sha256": "9faf0bb49b995935e8b7d6cdc0ad57434225b577fc0c4a251c3d900f3d8adad1",
+  "notes": "Mis rutas: consulta Hoy y Mañana desde Resumen y Marcador de sitio. Todos los sitios con nombre, servicio, departamento, dirección y Cómo llegar. La consulta de mañana no modifica los pendientes de hoy. Incluye detalle de rutas guardadas para Admin, Monitoreo y Supervisor e IDs visibles en mapa de personal."
 }
