@@ -2231,7 +2231,7 @@ const qa3CountsListBefore=loadIncidentList;loadIncidentList=async function(...ar
 const qa3CountsBellBefore=paintManagementBell;paintManagementBell=function(...args){document.querySelectorAll('[data-qa3-notice-label]').forEach(n=>n.remove());const result=qa3CountsBellBefore(...args);const button=document.getElementById('management-bell'),panel=document.getElementById('management-bell-panel');if(button){button.title=Number(managementBellData?.pendientes||0)+' notificaciones sin leer';button.setAttribute('aria-label',button.title);}if(panel&&!panel.querySelector('[data-qa3-notice-label]')){panel.querySelectorAll('[data-qa3-notice-label]').forEach(n=>n.remove());}qa3PaintCounts();return result;};
 
 // Jornada: solo entrada y salida requieren sitio. Tracking: inicio y cierre en sitio.
-function jornadaLocationRequired(button){return button.dataset.cmd!=='mark'||[0,3].includes(Number(button.dataset.step));}
+function jornadaLocationRequired(button){const cmd=button.dataset.cmd,step=Number(button.dataset.step);if((state?.user?.accessRole||state?.user?.role)==='supervisor'&&(cmd==='stopTrack'||cmd==='mark'&&step===3))return false;return cmd!=='mark'||[0,3].includes(step);}
 function jornadaPaintButtons(status=qaGeoStatus){
  if(window.DoctorAPK&&window.DoctorField30?.paintControls){DoctorField30.paintControls();return;}
  for(const button of document.querySelectorAll('[data-cmd=startTrack],[data-cmd=stopTrack],[data-cmd=mark]')){
