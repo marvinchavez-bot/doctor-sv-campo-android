@@ -3311,7 +3311,7 @@ async function openNotification46(item){
     if(session!==token||seq!==notificationOpen46)return;if(!row)throw Error('El permiso no está disponible para tu usuario.');permitQueueRows.set(row.folio,row);
     showModal(row.folio,'<h3>'+esc(row.nombre)+'</h3><p>'+esc(row.tipo_nombre)+' · '+esc(row.desde)+' a '+esc(row.hasta)+'</p><p>'+badge(row.estado)+'</p><p>'+permitComment47(row.observaciones)+'</p><div class="permit-queue-actions">'+permitActionButtons(row)+'</div>');
    }else await detail('Permisos_RRHH',item.referencia);
-  }else if(item.tipo==='CIERRE'){
+  }else if(item.tipo==='CIERRE'&&String(item.referencia).startsWith('AUT-')){view='jornada';render();toast(item.titulo||'Cierre anticipado autorizado');}else if(item.tipo==='CIERRE'){
    if(role!=='admin')throw Error('La solicitud de cierre corresponde al administrador.');view='hubTrack';render();await openCloseRequest21(item);
   }else if(['ACTUALIZACION','ESCALAMIENTO','RESOLUCION'].includes(item.tipo)){
    view=item.tipo==='ESCALAMIENTO'?'escalados':'incidencias';render();await openIncident(item.referencia);
