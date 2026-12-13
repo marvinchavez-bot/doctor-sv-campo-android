@@ -3,7 +3,7 @@ package sv.doctor.campo;
 import android.Manifest;import android.app.*;import android.content.*;import android.content.pm.PackageManager;import android.net.Uri;import android.os.*;import android.provider.Settings;import android.view.*;import android.webkit.*;import android.widget.*;import java.io.*;import java.util.*;import java.util.concurrent.*;import org.json.*;
 
 public class MainActivity extends Activity {
- private WebView web;private TrackStore store;private GpsGate gps;private ValueCallback<Uri[]> fileCallback;private Uri cameraUri;private boolean multipleFiles;private String[] acceptedMimeTypes=new String[0];
+ private WebView web;private TrackStore store;private GpsGate gps;private UpdateManager updater;private ValueCallback<Uri[]> fileCallback;private Uri cameraUri;private boolean multipleFiles;private String[] acceptedMimeTypes=new String[0];
  private final Handler main=new Handler(Looper.getMainLooper());private final ExecutorService worker=Executors.newFixedThreadPool(3);
  private static final String ORIGIN="https://appassets.androidplatform.net/assets/";
  @Override public void onCreate(Bundle state){super.onCreate(state);store=new TrackStore(this);Api.deviceId=store.device();NotificationPolicy.ensure(this);
@@ -23,7 +23,7 @@ public class MainActivity extends Activity {
    public boolean onJsConfirm(WebView v,String url,String text,JsResult result){Dialogs.show(MainActivity.this,"Doctor SV Campo",text,"Aceptar",result::confirm,"Cancelar",result::cancel);return true;}
    public boolean onJsAlert(WebView v,String url,String text,JsResult result){Dialogs.show(MainActivity.this,"Doctor SV Campo",text,"Aceptar",result::confirm,null,null);return true;}
   });
-  web.loadUrl(ORIGIN+"index.html");new UpdateManager(this).check(false);
+  updater=new UpdateManager(this);web.loadUrl(ORIGIN+"index.html");updater.check(false);
   worker.execute(()->{try{JSONObject c=store.config();if(c!=null){JSONObject verified=Api.rpc("obtener_resumen_jornada",new JSONObject().put("p_token",Api.token(store.sessionToken())));store.fieldState(verified);if(!FieldPolicy.continuous(store.role())){store.requestStop();PendingPointsWorker.enqueue(this);return;}try{NativeSender.drain(this);}catch(Exception sync){store.error(sync.getMessage());}c=store.config();if(c==null)return;if(c.has("stoppedAt")){PendingPointsWorker.enqueue(this);}else if(FieldPolicy.continuous(store.role()))main.post(()->{try{startForegroundService(new Intent(this,TrackingService.class));}catch(Exception e){store.error("Abre la app para reanudar la captura; los puntos se conservan");}});}}catch(Exception e){store.error("Abre la app e inicia sesión para recuperar los puntos pendientes");}});
  }
  private void sendEvent(String event,JSONObject data){main.post(()->{if(web!=null)web.evaluateJavascript("window.dispatchEvent(new CustomEvent("+JSONObject.quote(event)+",{detail:"+data+"}))",null);});}
@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
    case "syncNow":store.uploadSucceeded();signalTracking("SYNC");reply(id,true,null);break;
    case "prepareFinish":if(store.config()!=null&&!store.config().has("stoppedAt")&&d.optJSONObject("gps")!=null){JSONObject fix=new JSONObject(d.getJSONObject("gps").toString());fix.put("id",java.util.UUID.randomUUID().toString());store.add(fix);}signalTracking("PAUSE");reply(id,true,null);break;
    case "resumeAfterMark":signalTracking("REFRESH");reply(id,true,null);break;
-   case "updates":new UpdateManager(this).check(true);reply(id,true,null);break;
+   case "updates":updater.check(true);reply(id,true,null);break;
    case "pushRegister":PushRegistration.refresh(this);reply(id,NotificationPolicy.status(this),null);break;
    case "pushPermission":if(Build.VERSION.SDK_INT>=33)requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},73);reply(id,true,null);break;
    case "notificationStatus":reply(id,NotificationPolicy.status(this),null);break;
@@ -73,6 +73,7 @@ public class MainActivity extends Activity {
   }catch(Exception e){reply(id,null,e);}});
  }
  private class Bridge {
+  @JavascriptInterface public String appVersion(){try{return new JSONObject().put("name",BuildConfig.VERSION_NAME).put("code",BuildConfig.VERSION_CODE).toString();}catch(Exception error){return "{}";}}
   @JavascriptInterface public String deviceId(){return store.device();}
   @JavascriptInterface public String deviceInfo(){try{return Api.deviceInfo().toString();}catch(Exception e){return"{}";}}
   @JavascriptInterface public String heartbeatResponse(){return getSharedPreferences("native-track",0).getString("heartbeat-response","");}
@@ -84,7 +85,7 @@ public class MainActivity extends Activity {
  }
  private void consumeNotification(){if(web!=null)web.evaluateJavascript("window.doctorConsumeIncident&&window.doctorConsumeIncident()",null);}
  @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);consumeNotification();}
- @Override protected void onResume(){super.onResume();if(gps!=null)gps.refresh();}
+ @Override protected void onResume(){super.onResume();if(gps!=null)gps.refresh();if(updater!=null)updater.resumeAfterPermission();}
  @Override public void onRequestPermissionsResult(int code,String[] p,int[] grants){super.onRequestPermissionsResult(code,p,grants);if(code==71)gps.permissionsChanged();else if(code==72||code==73)sendEvent("doctorNotificationState",new JSONObject());}
  private void signalTracking(String action)throws Exception{if(store.config()==null)return;if(!FieldPolicy.continuous(store.role())){stopService(new Intent(this,TrackingService.class));store.requestStop();PendingPointsWorker.enqueue(this);return;}startForegroundService(new Intent(this,TrackingService.class).setAction(action));}
  private void cancelFiles(){if(fileCallback!=null){fileCallback.onReceiveValue(null);fileCallback=null;}}

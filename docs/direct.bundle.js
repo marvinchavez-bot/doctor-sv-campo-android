@@ -368,12 +368,14 @@
   }
 
   // work/parte4-web/source/legacy/publicacion-android.mjs
-  var MANIFEST = "https://raw.githubusercontent.com/marvinchavez-bot/doctor-sv-campo-android/main/update.json";
+  var MANIFEST = "https://raw.githubusercontent.com/marvinchavez-bot/doctor-sv-campo-android/refs/heads/main/update.json";
   var cached = null;
   var expires = 0;
   var inflight = null;
   function validAndroidRelease(value) {
-    return !!value && /^\d+(?:\.\d+){1,3}$/.test(value.versionName) && Number.isSafeInteger(value.versionCode) && value.versionCode > 0 && /^[a-f0-9]{64}$/.test(value.sha256 || "") && value.url === "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v" + value.versionName + "/DoctorSV-Campo-" + value.versionName + ".apk";
+    if (!value || !/^\d+(?:\.\d+){1,3}$/.test(value.versionName) || !Number.isSafeInteger(value.versionCode) || value.versionCode <= 0 || !/^[a-f0-9]{64}$/.test(value.sha256 || "")) return false;
+    const base = "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v" + value.versionName;
+    return value.url === base + "/DoctorSV-Campo-" + value.versionName + ".apk" || value.url === base + "-r" + value.versionCode + "/DoctorSV-Campo-" + value.versionName + "-r" + value.versionCode + ".apk";
   }
   async function publishedAndroidRelease(fallback) {
     if (cached && Date.now() < expires) return { ...cached };

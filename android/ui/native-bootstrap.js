@@ -1,4 +1,6 @@
 window.DoctorAPK=true;
+// One native update entrypoint: prevent legacy modals from hiding the download.
+window.addEventListener('click',function(event){const button=event.target.closest('[data-cmd="updates"],[data-phone-download],[data-module-update]');if(!button)return;event.preventDefault();event.stopImmediatePropagation();window.doctorNative('updates').catch(error=>window.alert(error.message));},true);
 
 (function () {
   const pending = new Map();
