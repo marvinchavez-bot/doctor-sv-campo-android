@@ -1,7 +1,7 @@
 {
   "versionName": "10.0.0.30",
-  "versionCode": 66,
-  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.30-r66/DoctorSV-Campo-10.0.0.30-r66.apk",
-  "sha256": "a44c4de60f85250ec75ac7444fe78e91a0f7e3330afa7c9bb5be3752cf3c12c4",
-  "notes": "Jornada fin de semana 4h/8h visible para Admin, Monitoreo y Supervisor. Solo sábado y domingo, antes de iniciar jornada. Al cumplir 4h programadas se habilita finalizar jornada/tracking manteniendo GPS. Autorizar fuera de sitio, cierre anticipado y Asistencia y jornadas: solo Admin."
+  "versionCode": 67,
+  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.30-r67/DoctorSV-Campo-10.0.0.30-r67.apk",
+  "sha256": "a46ff5649c5938712277520cde79b6fcfb2e066c6ea8d9c81eb829473640724e",
+  "notes": "Horas por jornada corregido con consulta directa. Menús ordenados y agrupados, iconos en todos los botones y Cerrar sesión al final. Conserva permisos exclusivos de Admin y programación de 4h/8h los fines de semana. Misma firma; instalar sin desinstalar."
 }
