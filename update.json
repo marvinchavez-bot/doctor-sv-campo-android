@@ -1,7 +1,7 @@
 {
-  "versionName": "1.0.0.29",
-  "versionCode": 62,
-  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v1.0.0.29/DoctorSV-Campo-1.0.0.29.apk",
-  "sha256": "063d1eca6f986e4881d8d36259d4f7bdf137fda337ba0379efafa9f70fad1920",
-  "notes": "DoctorSV Campo 1.0.0.29 (código 62). GPS fresco de alta precisión en las cuatro marcaciones; cola local con envíos cada 3 minutos; mapas y auditoría para roles autorizados en APK y web; preguntas legibles y cierre de incidencias según Gerencia. Misma firma y conservación de datos."
+  "versionName": "10.0.0.30",
+  "versionCode": 63,
+  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.30/DoctorSV-Campo-10.0.0.30.apk",
+  "sha256": "27f0d56bf72ce148d56b52c6d69d29860ddd6ca7fdd1188be7611812c02ab1d9",
+  "notes": "DoctorSV Campo 10.0.0.30 (código 63). Cierre anticipado y contador para el personal de campo; media jornada de 4 horas; Radiólogo con GPS puntual; cinco fotos con reintento; rutas por Excel para Admin, Monitoreo y Supervisor y edición/eliminación solo por Admin. Envío GPS por lotes y misma firma de la versión actual."
 }
