@@ -6,14 +6,24 @@
  const canRoutes=()=>['admin','monitoreo','supervisor'].includes(role());
  const canClose=()=>['admin','monitoreo'].includes(role());
  function branchCode(s){return (s.codigos_externos||[])[0]||s.id;}
+ function editableBranches(){return [...(ctx?.sitios||[]),...(ctx?.sitios_inactivos_admin||[])];}
+ if(typeof hubBranchModal==='function'){
+  const beforeBranchCodeModal=hubBranchModal;
+  hubBranchModal=function(...args){const result=beforeBranchCodeModal(...args);if(role()!=='admin')return result;const form=document.getElementById('hub-branch-form');if(!form||form.elements.excelCode)return result;
+   const label=document.createElement('label'),input=document.createElement('input');label.textContent='Identificador para Excel';input.name='excelCode';input.required=true;input.maxLength=80;input.autocomplete='off';input.placeholder='Ej. 2950, 968AP, E10F10323';label.append(input);(form.querySelector('.grid')||form).prepend(label);
+   const id=form.dataset.id;if(id){const site=editableBranches().find(s=>s.id===id);if(site)input.value=branchCode(site);else void context().then(()=>{const s=editableBranches().find(s=>s.id===id);if(s&&input.isConnected&&!input.value)input.value=branchCode(s);}).catch(error=>toast(error.message,true));}
+   return result;};
+ }
+ const apiBeforeBranchCode=api;
+ api=async function(action,data={}){if(action==='hubBranch'&&data.excelCode!=null){const result=await D.rpc('panel_v30_guardar_sucursal_codigo',{p_token:token,p_datos:data});D.clearCache();await context(true);return result;}return apiBeforeBranchCode(action,data);};
  function decorateBranchCatalog(){
   if(role()!=='admin')return;
   const host=document.getElementById('hub-branches-list');if(!host)return;
   for(const edit of host.querySelectorAll('[data-hub="branch-edit"]')){
    const id=String(edit.dataset.id||'').split(':').at(-1),cell=edit.closest('td');if(!cell)continue;
    let button=cell.querySelector('[data-v30-catalog-code]');
-   if(!button){button=document.createElement('button');button.type='button';button.className='outline small';button.dataset.v30CatalogCode=id;button.textContent='Editar identificador';cell.append(button);button.onclick=async()=>{button.disabled=true;try{await context();if(!ctx.sitios.some(s=>s.id===id))throw Error('La sucursal no está disponible en el catálogo activo.');editBranchCode(id,'');}catch(error){toast(error.message,true);}finally{button.disabled=false;}};}
-   const site=ctx?.sitios.find(s=>s.id===id),name=edit.closest('tr')?.querySelector('td');
+   if(!button){button=document.createElement('button');button.type='button';button.className='outline small';button.dataset.v30CatalogCode=id;button.textContent='Editar identificador';cell.append(button);button.onclick=async()=>{button.disabled=true;try{await context();if(!editableBranches().some(s=>s.id===id))throw Error('La sucursal no está disponible en el catálogo.');editBranchCode(id,'');}catch(error){toast(error.message,true);}finally{button.disabled=false;}};}
+   const site=editableBranches().find(s=>s.id===id),name=edit.closest('tr')?.querySelector('td');
    if(site&&name){let code=name.querySelector('[data-v30-catalog-code-label]');if(!code){code=document.createElement('small');code.dataset.v30CatalogCodeLabel=id;name.append(code);}code.textContent='Identificador Excel: '+branchCode(site);}
   }
  }
@@ -26,7 +36,7 @@
   showModal('Identificadores de sucursales para Excel','<div class="v30-panel"><p>Modifica el código que usarás al cargar rutas por Excel. El ID interno conserva las rutas, visitas e historial existentes.</p><label>Buscar código o nombre<input type="search" id="v30-branch-code-search" value="'+esc30(query)+'"></label><p id="v30-branch-code-count" role="status"></p><div class="v30-scroll" id="v30-branch-code-list"></div></div>');
   const input=document.getElementById('v30-branch-code-search');
   function draw(){
-   const q=input.value.trim().toLocaleLowerCase(),all=ctx.sitios.filter(s=>!q||(s.id+' '+branchCode(s)+' '+s.nombre+' '+s.servicio).toLocaleLowerCase().includes(q)),rows=all.slice(0,100);
+   const q=input.value.trim().toLocaleLowerCase(),all=editableBranches().filter(s=>!q||(s.id+' '+branchCode(s)+' '+s.nombre+' '+s.servicio).toLocaleLowerCase().includes(q)),rows=all.slice(0,100);
    document.getElementById('v30-branch-code-count').textContent=all.length+' sucursales'+(all.length>100?' · Se muestran las primeras 100; escribe para filtrar.':'');
    const host=document.getElementById('v30-branch-code-list');
    host.innerHTML='<table><thead><tr><th>ID interno</th><th>Identificador para Excel</th><th>Sitio</th><th>Servicio</th><th>Acción</th></tr></thead><tbody>'+rows.map(s=>'<tr><td>'+esc30(s.id)+'</td><td><strong>'+esc30(branchCode(s))+'</strong></td><td>'+esc30(s.nombre)+'</td><td>'+esc30(s.servicio)+'</td><td><button type="button" class="outline" data-v30-edit-branch-code="'+esc30(s.id)+'">Modificar identificador</button></td></tr>').join('')+'</tbody></table>';
@@ -35,7 +45,7 @@
   input.oninput=draw;draw();
  }
  function editBranchCode(id,query){
-  if(role()!=='admin')return;const s=ctx.sitios.find(x=>x.id===id);if(!s)return;const old=branchCode(s),session=token;
+  if(role()!=='admin')return;const s=editableBranches().find(x=>x.id===id);if(!s)return;const old=branchCode(s),session=token;
   showModal('Modificar identificador de sucursal','<form id="v30-branch-code-form"><p><strong>'+esc30(s.nombre)+'</strong> · '+esc30(s.servicio)+'</p><label>ID interno<input readonly value="'+esc30(s.id)+'"></label><label>Identificador para cargar Excel<input name="codigo" required maxlength="80" pattern="[A-Za-z0-9][A-Za-z0-9._/\\-]{0,79}" value="'+esc30(old)+'" autocomplete="off"></label><label>Motivo del cambio<textarea name="motivo" required minlength="10" maxlength="1000"></textarea></label><p id="v30-branch-code-status" role="alert"></p><button type="submit">Guardar identificador</button> <button type="button" class="outline" id="v30-branch-code-back">Volver</button></form>');
   document.getElementById('v30-branch-code-back').onclick=()=>openBranchCodes(query);
   document.getElementById('v30-branch-code-form').onsubmit=async e=>{
