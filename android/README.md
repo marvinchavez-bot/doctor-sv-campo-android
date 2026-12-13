@@ -1,6 +1,6 @@
 # DoctorSV Campo Android 10.0.0.30 — Parte 3
 
-Java y Kotlin 2.2.21 / compile SDK 36 / target SDK 35 / min SDK 26 / JDK 17 / Gradle 8.11.1. Nombre visible `10.0.0.30`, código interno `64`. Compila desde la raíz con `android/gradlew -p android testReleaseUnitTest lintRelease assembleRelease`. Los recursos de interfaz se generan desde `docs/` y `android/ui/` antes de cada compilación. `activity_main.xml` aloja la interfaz compartida; el GPS, la cola SQLite, la cámara, los enlaces y el transporte SDK usan código Android nativo.
+Java y Kotlin 2.2.21 / compile SDK 36 / target SDK 35 / min SDK 26 / JDK 17 / Gradle 8.11.1. Nombre visible `10.0.0.30`, código interno `65`. Compila desde la raíz con `android/gradlew -p android testReleaseUnitTest lintRelease assembleRelease`. Los recursos de interfaz se generan desde `docs/` y `android/ui/` antes de cada compilación. `activity_main.xml` aloja la interfaz compartida; el GPS, la cola SQLite, la cámara, los enlaces y el transporte SDK usan código Android nativo.
 
 La revisión 64 incorpora `DoctorAndroid.appVersion()` y dirige Buscar actualizaciones al actualizador nativo una sola vez. Contrasta los manifiestos de Supabase y GitHub, verifica URL, hash, paquete, código y firma, y reanuda la descarga al regresar del permiso de instalación. La APK anterior sin este puente necesita una instalación directa sobre la existente para recuperar el actualizador. El certificado se conserva; no desinstalar.
 
@@ -21,3 +21,5 @@ GitHub Actions builds an unsigned artifact. Signing material is deliberately abs
 Automated checks cover server transitions, current-day map filtering, historical records, WebView UI flows, GPS policy, compilation and lint. A real handset is still required to validate vendor background restrictions, actual GPS accuracy, sound and vibration.
 
 El respaldo diario institucional y la lectura híbrida de Drive ya están activos y verificados. La purga solo retira originales con copia confirmada. La interfaz compartida conserva ese lector en esta APK.
+
+`nLa revisión 65 muestra Jornada fin de semana · 4h / 8h a Admin, Monitoreo y Supervisor durante toda la semana. Solo programa sábado/domingo futuros o de hoy antes del inicio. Usa la duración del servidor para el contador y el desbloqueo del cierre, y reserva autorizar fuera de sitio/cierre anticipado a Admin.

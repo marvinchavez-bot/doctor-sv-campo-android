@@ -581,25 +581,25 @@ if(view==='hubPeople'&&Array.isArray(hubPeople))hubPaintPeople();
 
 
 
-function trackingLockRemaining(track,now=Date.now()){const start=Date.parse(track?.Inicio||track?.inicio||'');return track&&Number.isFinite(start)?Math.max(0,start+8*3600000-now):0;}
+function trackingLockRemaining(track,now=Date.now()){if(state?.jornada?.salida_anticipada_aprobada===true)return 0;const start=Date.parse(state?.jornada?.Inicio_Jornada||track?.Inicio||track?.inicio||'');const hours=state?.horasRequeridas===4?4:8;return track&&Number.isFinite(start)?Math.max(0,start+hours*3600000-(now+(state?.clockOffset||0))):0;}
 function decorateTrackingLock(){
  if(!state?.track)return;
  const remaining=trackingLockRemaining(state.track),button=document.querySelector('[data-cmd="stopTrack"]');if(!button)return;
  if(remaining>0){button.disabled=true;button.dataset.eightHourLock='1';button.title='Sólo Admin puede autorizar un cierre anticipado.';}else if(button.dataset.eightHourLock){button.disabled=false;delete button.dataset.eightHourLock;button.title='Finalizar tracking';}
  let note=document.getElementById('tracking-eight-hours');if(!note){note=document.createElement('p');note.id='tracking-eight-hours';note.className='notice';note.setAttribute('role','status');button.closest('.tracking-actions,.row')?.after(note);}
- const minutes=Math.ceil(remaining/60000);const message=remaining>0?'Tracking protegido · podrás finalizarlo en '+Math.floor(minutes/60)+' h '+(minutes%60)+' min. Para permisos o emergencias, solicita el cierre a Admin.':'Ya cumpliste 8 horas desde el inicio del tracking. Puedes finalizarlo.';if(note.textContent!==message)note.textContent=message;
+ const minutes=Math.ceil(remaining/60000);const message=remaining>0?'Tracking protegido · podrás finalizarlo en '+Math.floor(minutes/60)+' h '+(minutes%60)+' min. Para permisos o emergencias, solicita el cierre a Admin.':'Ya cumpliste la duración programada de la jornada. Puedes finalizar el tracking.';if(note.textContent!==message)note.textContent=message;
 }
 const trackingNativeStopBefore=nativeStop;
-nativeStop=async function(...args){if(trackingLockRemaining(state?.track)>0)throw Error('El tracking está protegido hasta cumplir 8 horas. Solicita a Admin un cierre anticipado por permiso o emergencia.');return trackingNativeStopBefore(...args);};
+nativeStop=async function(...args){if(trackingLockRemaining(state?.track)>0)throw Error('El tracking está protegido hasta cumplir la duración programada. Solicita a Admin un cierre anticipado por permiso o emergencia.');return trackingNativeStopBefore(...args);};
 document.addEventListener('click',event=>{if(event.target.closest('[data-cmd="stopTrack"]')&&trackingLockRemaining(state?.track)>0){event.preventDefault();event.stopImmediatePropagation();toast('Solicita a Admin el cierre anticipado del tracking.',true);}},true);
 let trackingLockScheduled=false;new MutationObserver(()=>{if(trackingLockScheduled)return;trackingLockScheduled=true;requestAnimationFrame(()=>{trackingLockScheduled=false;decorateTrackingLock();installTrackingAdminAction();});}).observe(document.body,{childList:true,subtree:true});
 setInterval(()=>{if(state?.track&&!document.hidden)decorateTrackingLock();},60000);
 function installTrackingAdminAction(){
- if(state?.user?.role!=='admin'||state.user.accessRole==='gerencia'||view!=='hubTrack'||document.getElementById('tracking-admin-open'))return;
+ if((state?.user?.accessRole||state?.user?.role)!=='admin'||view!=='hubTrack'||document.getElementById('tracking-admin-open'))return;
  const content=document.getElementById('hub-content');if(!content)return;
  const row=document.createElement('div');row.className='row';row.style.margin='12px 0';row.innerHTML='<button type="button" id="tracking-admin-open" class="outline">'+peopleTodayIcon('check')+' Cierre anticipado por emergencia</button>';content.prepend(row);
 }
-document.addEventListener('click',async event=>{if(!event.target.closest('#tracking-admin-open'))return;event.preventDefault();
+document.addEventListener('click',async event=>{if(!event.target.closest('#tracking-admin-open'))return;event.preventDefault();if((state?.user?.accessRole||state?.user?.role)!=='admin')return;
  try{const sessions=await managementRequest('trackingAdmin',{accion:'panel'});showModal('Cierre anticipado por emergencia','<p>Uso exclusivo de Admin para permisos, emergencias o salidas anticipadas. La autorización queda registrada.</p>'+(sessions.length?'<form id="tracking-admin-close"><label>Personal con jornada o tracking activo<select name="sesion" required><option value="">Seleccionar personal…</option>'+sessions.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.personal_id+' · '+s.nombre+' · inicio '+fmt(s.inicio))+'</option>').join('')+'</select></label><label>Operación<select name="alcance"><option value="ambos">Finalizar jornada y tracking</option><option value="tracking">Finalizar solo tracking</option><option value="jornada">Finalizar solo jornada</option></select></label><label>Motivo / referencia del permiso<textarea name="motivo" required minlength="10" maxlength="1500" rows="3" placeholder="Explica el permiso o la emergencia que autoriza esta salida."></textarea></label><button type="submit" class="danger">Autorizar y finalizar</button></form>':'<p>No hay sesiones activas.</p>'));}catch(error){toast(error.message,true);}
 });
 document.addEventListener('submit',event=>{const form=event.target;if(form.id!=='tracking-admin-close')return;event.preventDefault();event.stopImmediatePropagation();if(!form.reportValidity())return;const button=form.querySelector('button[type=submit]');if(button.disabled)return;button.disabled=true;button.textContent='Autorizando…';const data=Object.fromEntries(new FormData(form));(async()=>{try{await managementRequest('trackingAdmin',{accion:'cerrar',...data});closeModal();toast((data.alcance==='ambos'?'Jornada y tracking':data.alcance==='jornada'?'Jornada':'Tracking')+' finalizado por Admin. Motivo y horario registrados.');await hubLoad();}catch(error){toast(error.message,true);}finally{if(button.isConnected){button.disabled=false;button.textContent='Autorizar y finalizar tracking';}}})();},true);
@@ -2130,13 +2130,14 @@ async function qaGeoRequest(action,data={}){
  const body=await response.json();if(!response.ok||!body.ok)throw Error(body.error||'No se pudo comprobar la ubicación. Intenta nuevamente.');return body.result;
 }
 let qaGeoStatus=null;
-function qaGeoPaint(status){qaGeoStatus=status;const box=document.getElementById('qa-geo-state');if(!box)return;box.dataset.inside=String(!!status.dentro);box.querySelector('[data-qa-geo-label]').textContent=status.dentro?'Estás en '+status.nombre+' · a '+Math.round(status.distancia_m)+' m':'El más cercano: '+status.nombre+' · a '+Math.round(status.distancia_m)+' m. Acércate o solicita una excepción al supervisor.';for(const b of document.querySelectorAll('[data-cmd=startTrack],[data-cmd=mark]')){const action=b.dataset.cmd==='startTrack'?'startTrack':'mark';const sequenceBlocked=action==='mark'&&(Number(b.dataset.step)!==Number(state.step)||Number(b.dataset.step)===0&&!state.track);b.disabled=sequenceBlocked||!status.dentro&&!status.excepciones?.includes(action);b.title=b.disabled?'Debes estar en un sitio registrado o tener una excepción autorizada.':'';}}
+function qaGeoPaint(status){qaGeoStatus=status;const box=document.getElementById('qa-geo-state');if(!box)return;box.dataset.inside=String(!!status.dentro);box.querySelector('[data-qa-geo-label]').textContent=status.dentro?'Estás en '+status.nombre+' · a '+Math.round(status.distancia_m)+' m':'El más cercano: '+status.nombre+' · a '+Math.round(status.distancia_m)+' m. Acércate o solicita una excepción a Admin.';for(const b of document.querySelectorAll('[data-cmd=startTrack],[data-cmd=mark]')){const action=b.dataset.cmd==='startTrack'?'startTrack':'mark';const sequenceBlocked=action==='mark'&&(Number(b.dataset.step)!==Number(state.step)||Number(b.dataset.step)===0&&!state.track);b.disabled=sequenceBlocked||!status.dentro&&!status.excepciones?.includes(action);b.title=b.disabled?'Debes estar en un sitio registrado o tener una excepción autorizada.':'';}}
 function qaGeoDecorate(){if(!state?.user)return;const role=state.user.accessRole||state.user.role,content=document.getElementById('content');if(!content)return;
  if(['visitador','supervisor'].includes(role)&&view==='tracking'&&!document.getElementById('qa-geo-state')){const box=document.createElement('section');box.id='qa-geo-state';box.className='card qa-geo-panel';box.innerHTML='<div><strong>Ubicación para marcar</strong><p data-qa-geo-label>Comprueba que estás dentro de un sitio registrado. Se requiere precisión de 250 m o mejor.</p></div><button type="button" class="outline" data-qa-geo-check>Comprobar ubicación</button>';content.querySelector('.tracking-actions')?.after(box);if(!box.isConnected)content.append(box);}
- if(['admin','supervisor'].includes(role)&&['usuarios','equipo','adminTracking','hubTrack','hubPeople'].includes(view)&&!content.querySelector('[data-qa-geo-authorize]')){const button=document.createElement('button');button.type='button';button.className='outline qa-geo-authorize';button.dataset.qaGeoAuthorize='1';button.textContent='Autorizar marcación fuera de sitio';content.querySelector('.page-head')?.after(button);if(!button.isConnected)content.prepend(button);}
+ if(role==='admin'&&['usuarios','equipo','adminTracking','hubTrack','hubPeople'].includes(view)&&!content.querySelector('[data-qa-geo-authorize]')){const button=document.createElement('button');button.type='button';button.className='outline qa-geo-authorize';button.dataset.qaGeoAuthorize='1';button.textContent='Autorizar marcación fuera de sitio';content.querySelector('.page-head')?.after(button);if(!button.isConnected)content.prepend(button);}
 }
 document.addEventListener('click',event=>{const check=event.target.closest('[data-qa-geo-check]');if(check){check.disabled=true;check.textContent='Comprobando…';void getGPS({fresh:true}).then(gps=>qaGeoRequest('ubicacion',{gps})).then(qaGeoPaint).catch(error=>toast(error.message,true)).finally(()=>{check.disabled=false;check.textContent='Comprobar ubicación';});return;}
  if(!event.target.closest('[data-qa-geo-authorize]'))return;
+ if((state?.user?.accessRole||state?.user?.role)!=='admin'){toast('Solo Admin puede autorizar fuera de sitio.',true);return;}
  const people=(state.routeEmployees||state.employees||[]).filter(e=>['visitador','supervisor'].includes(personRole(e)));
  showModal('Autorizar excepción de ubicación','<form id="qa-geo-authorize-form"><p>La excepción para iniciar tracking y jornada no caduca a los 20 minutos: se consume al completar el inicio de jornada. Las demás marcaciones y el cierre mantienen sus reglas. La excepción de visita permite un uso durante 20 minutos si no hay jornada abierta; siempre exige estar en la sucursal seleccionada. La precisión GPS y la detección de ubicación simulada siguen siendo obligatorias.</p><label>Persona<select name="personal" required><option value="">Selecciona una persona</option>'+people.map(e=>'<option value="'+esc(e.Empleado_ID)+'">'+esc(e.Empleado_ID+' · '+e.Nombre)+'</option>').join('')+'</select></label><label>Operación<select name="accion"><option value="startShift">Iniciar tracking y jornada</option><option value="mark">Solo inicio de jornada</option><option value="startTrack">Iniciar tracking</option><option value="visit">Registrar una visita</option></select></label><label>Motivo obligatorio<textarea name="motivo" required minlength="10" maxlength="1000" placeholder="Explica por qué se autoriza la excepción"></textarea></label><p data-qa-geo-error role="alert"></p><div class="modal-foot"><button type="button" class="outline" data-cmd="close">Cancelar</button><button type="submit">Autorizar excepción</button></div></form>');
 });
@@ -2239,14 +2240,14 @@ function jornadaPaintButtons(status=qaGeoStatus){
   const authorized=(cmd==='startTrack'||isMark&&step===0)&&grants.includes(isMark?'mark':'startTrack');
   const siteBlocked=!isMark&&jornadaLocationRequired(button)&&!status?.dentro&&!authorized;
   button.disabled=sequenceBlocked||trackingBlocked||siteBlocked;
-  button.title=trackingBlocked&&cmd==='stopTrack'?'Antes de 8 horas solicita el cierre a Admin.':siteBlocked?'Comprueba tu ubicación: debes estar en sitio o tener una excepción vigente de Admin.':isMark&&[1,2].includes(step)?'Puedes marcar el almuerzo desde cualquier lugar.':'';
+  button.title=trackingBlocked&&cmd==='stopTrack'?'Antes de cumplir la jornada programada solicita el cierre a Admin.':siteBlocked?'Comprueba tu ubicación: debes estar en sitio o tener una excepción vigente de Admin.':isMark&&[1,2].includes(step)?'Puedes marcar el almuerzo desde cualquier lugar.':'';
  }
 }
 qaGeoPaint=function(status){status.recibido_en=Date.now();qaGeoStatus=status;const box=document.getElementById('qa-geo-state');if(box){box.dataset.inside=String(!!status.dentro);box.querySelector('[data-qa-geo-label]').textContent=status.dentro?'Estás en '+status.nombre+' · a '+Math.round(status.distancia_m)+' m':'Fuera de sitio. El más cercano es '+status.nombre+' · a '+Math.round(status.distancia_m)+' m. El almuerzo puede marcarse aquí. '+(status.excepciones?.length?'Excepción autorizada: '+status.excepciones.map(x=>x==='startTrack'?'iniciar tracking':x==='mark'?'marcación de jornada':'visita').join(' y ')+'.':'Para iniciar o finalizar debes estar en un sitio.');}jornadaPaintButtons(status);};
 const jornadaResetBefore=qa3GeoReset;
 qa3GeoReset=function(message,error=false){jornadaResetBefore(message,error);jornadaPaintButtons(null);};
 const jornadaDecorateBefore=qaGeoDecorate;
-qaGeoDecorate=function(...args){jornadaDecorateBefore(...args);const box=document.getElementById('qa-geo-state');if(box&&!box.querySelector('[data-jornada-rule]')){const note=document.createElement('p');note.dataset.jornadaRule='1';note.className='tiny muted';note.textContent='Jornada: inicio y salida en un sitio identificado; inicio y regreso de almuerzo en cualquier lugar. Tracking: inicio y finalización en sitio. Antes de 8 horas, solo Admin puede autorizar el cierre.';box.append(note);}jornadaPaintButtons();};
+qaGeoDecorate=function(...args){jornadaDecorateBefore(...args);const box=document.getElementById('qa-geo-state');if(box&&!box.querySelector('[data-jornada-rule]')){const note=document.createElement('p');note.dataset.jornadaRule='1';note.className='tiny muted';note.textContent='Jornada: inicio y salida en un sitio identificado; inicio y regreso de almuerzo en cualquier lugar. Tracking: inicio y finalización en sitio. Antes de cumplir la jornada programada, solo Admin puede autorizar el cierre.';box.append(note);}jornadaPaintButtons();};
 const jornadaTrackingLockBefore=decorateTrackingLock;
 decorateTrackingLock=function(...args){jornadaTrackingLockBefore(...args);jornadaPaintButtons();};
 const jornadaApiBefore=api;
@@ -2785,7 +2786,7 @@ document.addEventListener('submit',event=>{const f=event.target;if(f.id==='visit
 
 
 async function openCloseRequest21(item){
- if(state?.user?.role!=='admin')return;
+ if((state?.user?.accessRole||state?.user?.role)!=='admin')return;
  try{const sessions=await managementRequest('trackingAdmin',{accion:'panel'}),session=sessions.find(s=>String(s.id)===String(item.sesion_id));
   const summary='<p><strong>'+esc(item.nombre||item.personal_id||'')+'</strong></p><p>'+esc(item.detalle||'')+'</p>';
   if(!session){showModal('Solicitud de cierre anticipado',summary+'<p>Esta solicitud ya fue atendida o la jornada y el tracking ya finalizaron.</p>');return;}
@@ -3392,4 +3393,5 @@ async function refreshFieldStatus51(session,which){
  if(signature(state.jornada,state.track)===signature(jornada,track))return;
  state={...state,jornada,track,step};render();
 }
+
 
