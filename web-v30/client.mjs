@@ -43,7 +43,7 @@ function validateRoute(row,ctx){
  if(user?.rol==='visitador'&&sup&&user.supervisor_id!==sup.id)errors.push('El supervisor no corresponde al visitador');
  if(ctx.actor.rol==='supervisor'&&user){
   if(user.id!==ctx.actor.id&&user.supervisor_id!==ctx.actor.id)errors.push('Personal fuera del alcance del supervisor');
-  if(site&&(site.departamento_id!==user.departamento_id||!user.servicios?.includes(site.servicio)))errors.push('Sitio fuera del departamento o servicios del personal');
+  if(site&&(site.departamento_id!==user.departamento_id||(user.servicios!=null&&!user.servicios.includes(site.servicio))))errors.push('Sitio fuera del departamento o servicios del personal');
  }
  if(!row.tipo_visita||row.tipo_visita.length>120)errors.push('TIPO DE VISITA requerido, máximo 120 caracteres');
  return errors;
