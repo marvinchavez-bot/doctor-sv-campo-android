@@ -5,6 +5,7 @@
  const role=()=>state?.user?.accessRole||state?.user?.role;
  const mapViews=new Set(['hubMap','hubTrack','adminTracking']);
  const canMonitorMaps=()=>['admin','monitoreo','gerencia'].includes(role());
+ const adminAttendanceViews=new Set(['p4Marks','hubMarks','adminAttendance','horasJornada']);
  const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/El_Salvador'}).format(new Date());
  const cutoff=()=>window.DoctorWeb30?.dailyEnabled?today():new Intl.DateTimeFormat('sv-SE',{timeZone:'America/El_Salvador'}).format(new Date(Date.now()-7*86400000));
  const dateInput=v=>v?new Intl.DateTimeFormat('sv-SE',{timeZone:'America/El_Salvador',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(v)).replace(' ','T'):'';
@@ -24,13 +25,15 @@
  renderNav=function(...args){const r=oldNav(...args);if(!state?.user)return r;for(const id of ['nav','doctor-rail-nav']){
   const nav=document.getElementById(id);if(!nav)continue;
   if(!canMonitorMaps())for(const b of nav.querySelectorAll('[data-view="hubMap"],[data-view="hubTrack"],[data-view="adminTracking"]'))b.remove();
-  const items=[['p4Marks','Asistencia y jornadas'],...(role()==='admin'?[['p4Logs','Auditoría / Logs']]:[]),...(canMonitorMaps()?[['hubMap','Mapa del personal'],['hubTrack','Tracking y recorridos']]:[])];
+  if(role()!=='admin')for(const b of nav.querySelectorAll('[data-view="p4Marks"],[data-view="hubMarks"],[data-view="adminAttendance"],[data-view="horasJornada"]'))b.remove();
+  const items=[...(role()==='admin'?[['p4Marks','Asistencia y jornadas'],['p4Logs','Auditoría / Logs']]:[]),...(canMonitorMaps()?[['hubMap','Mapa del personal'],['hubTrack','Tracking y recorridos']]:[])];
   for(const [key,label]of items){if(nav.querySelector('[data-view="'+key+'"]'))continue;const b=document.createElement('button');b.type='button';b.dataset.cmd='nav';b.dataset.view=key;b.textContent=label;nav.append(b);}
  }return r;};
  const originalRender=render;
  render=function(...args){
   clearInterval(personMapTimer);personMapTimer=null;
   if(!state?.user)return originalRender(...args);
+  if(adminAttendanceViews.has(view)&&role()!=='admin'){view='home';const r=originalRender(...args);renderNav();return r;}
   if(mapViews.has(view)&&!canMonitorMaps()){if(map){map.remove();map=null;}view='home';const r=originalRender(...args);renderNav();return r;}
   if(['p4Logs','p4Marks','hubTrack','adminTracking','hubMap'].includes(view)){
    ++pageGeneration;stopLive();clearInterval(hubTimer);clearInterval(ownMapTimer);hubRequest++;hubEpoch++;viewEpoch++;
@@ -52,7 +55,7 @@
  function filters(id,extra=''){return '<form id="'+id+'" class="p4-filters"><label>Personal<select name="personal">'+options()+'</select></label><label>Desde<input type="date" name="desde" value="'+today()+'" required></label><label>Hasta<input type="date" name="hasta" value="'+today()+'" required></label>'+extra+'<button type="submit">Consultar</button></form>';}
  function marksPage(){box(header('Asistencia y jornadas','Horas, ubicaciones y trazabilidad de cambios.')+filters('p4-marks-filter')+'<p id="p4-marks-status"></p><div id="p4-marks-result"></div>');const f=document.getElementById('p4-marks-filter');f.onsubmit=e=>{e.preventDefault();void loadMarks(f);};void loadMarks(f);}
  async function journeyRows(personal,desde,hasta){
-  const r=await D.rpc('doctor_web_jornadas',{p_token:token,p_personal:personal||null,p_desde:desde,p_hasta:hasta});
+  const r=await D.rpc(view==='p4Marks'?'doctor_web_asistencia_admin':'doctor_web_jornadas',{p_token:token,p_personal:personal||null,p_desde:desde,p_hasta:hasta});
   if(desde>=cutoff())return r;
   if(!D.archiveReady())return {...r,archivoPendiente:true};
   const h=await D.hybridAll('JORNADAS_MARCACIONES',personal||null,desde,hasta);
