@@ -83,7 +83,7 @@ installRecipientExtension();
 // Extensión del cliente distribuido: mismo diseño y conexión autenticada de la app.
 managementViews.add('horasJornada');
 function installHoursNavigation(){
- if(!['admin','gerencia','supervisor','monitoreo'].includes(state?.user?.accessRole||state?.user?.role))return;
+ if((state?.user?.accessRole||state?.user?.role)!=='admin')return;
  const nav=$('#nav');if(!nav||nav.querySelector('[data-view="horasJornada"]'))return;
  const group=[...nav.querySelectorAll('details')].find(d=>/recursos humanos|jornada y permisos/i.test(d.querySelector('summary')?.textContent||''))||nav;
  const b=document.createElement('button');b.type='button';b.dataset.cmd='nav';b.dataset.view='horasJornada';b.innerHTML=icon('clock')+'<span>Horas por jornada</span>';b.classList.toggle('active',view==='horasJornada');group.append(b);
@@ -92,7 +92,7 @@ function installHoursNavigation(){
 let hoursRows=[],hoursEpoch=0;
 const operationalRenderBefore=render;render=function(...args){
  if(view!=='horasJornada')return operationalRenderBefore(...args);
- if(!['admin','gerencia','supervisor','monitoreo'].includes(state?.user?.accessRole||state?.user?.role)){view='home';return operationalRenderBefore(...args);}
+ if((state?.user?.accessRole||state?.user?.role)!=='admin'){view='home';return operationalRenderBefore(...args);}
  stopLive();clearInterval(hubTimer);clearInterval(ownMapTimer);clearRouteMaps();hoursEpoch++;renderNav();
  $('#content').innerHTML=header('Horas por jornada','Fecha, marcaciones y tiempo que excede las 8 horas.')+'<section class="card"><form id="hours-query"><div class="grid"><label>Desde<input name="from" type="date" required value="'+esc(state.today)+'"></label><label>Hasta<input name="to" type="date" required value="'+esc(state.today)+'"></label><label>Buscar personal<input name="search" type="search" placeholder="ID o nombre"></label></div><button type="submit">Consultar jornadas</button> <button type="button" class="outline" data-hours-export>Descargar CSV</button><span id="hours-status" role="status" style="margin-left:12px"></span></form><p class="tiny muted">Trabajo = salida menos entrada y almuerzo. El exceso se calcula sobre 8 horas de trabajo. Se muestra también la permanencia total. Sin salida, el tiempo de hoy es provisional; jornadas anteriores incompletas requieren revisión.</p></section><div id="hours-result"></div>';
  loadHoursReport().catch(e=>{if($('#hours-status'))$('#hours-status').textContent=e.message;});
@@ -101,7 +101,7 @@ function hoursDuration(seconds){if(seconds==null)return '—';const minutes=Math
 function hoursStamp(value){return value?new Intl.DateTimeFormat('es-SV',{timeZone:'America/El_Salvador',dateStyle:'short',timeStyle:'short'}).format(new Date(value)):'—';}
 function filteredHours(){const q=($('#hours-query')?.elements.search.value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();return hoursRows.filter(r=>(r.person+' '+r.name).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(q));}
 async function loadHoursReport(){const form=$('#hours-query'),epoch=++hoursEpoch,session=token,status=$('#hours-status'),button=form.querySelector('[type=submit]');button.disabled=true;status.textContent='Consultando…';
- try{const result=await managementRequest('resumenJornadas',{from:form.elements.from.value,to:form.elements.to.value});if(epoch!==hoursEpoch||session!==token||view!=='horasJornada')return;hoursRows=result.rows;paintHoursReport();status.textContent='Actualizado '+hoursStamp(result.calculatedAt);}
+ try{const result=await window.DoctorDirect.rpc('doctor_web_horas_admin',{p_token:String(token).replace(/^v2:/,''),p_desde:form.elements.from.value,p_hasta:form.elements.to.value});if(epoch!==hoursEpoch||session!==token||view!=='horasJornada')return;if(!Array.isArray(result?.rows))throw Error('No se recibió el reporte de horas. Pulsa Consultar jornadas para reintentar.');hoursRows=result.rows;paintHoursReport();status.textContent=hoursRows.length+' jornadas · Actualizado '+hoursStamp(result.calculatedAt);}
  finally{if(form.isConnected)button.disabled=false;}
 }
 function paintHoursReport(){const rows=filteredHours(),final=rows.filter(r=>r.status==='FINALIZADA'),excess=final.reduce((n,r)=>n+(r.excessSeconds||0),0);const box=$('#hours-result');if(!box)return;
@@ -3393,5 +3393,6 @@ async function refreshFieldStatus51(session,which){
  if(signature(state.jornada,state.track)===signature(jornada,track))return;
  state={...state,jornada,track,step};render();
 }
+
 
 

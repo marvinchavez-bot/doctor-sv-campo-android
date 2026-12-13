@@ -200,13 +200,39 @@
   ctxPending=D.rpc('panel_v30_contexto',{p_token:session}).then(r=>{if(token!==session)throw Error('La sesión cambió');ctx=r;ctxAt=Date.now();window.DoctorWeb30.dailyEnabled=!!(r.archivo_diario?.endpoint_lector&&r.archivo_diario.lector_hibrido_listo);if(ctx.archivo_diario?.endpoint_lector&&ctx.archivo_diario.lector_hibrido_listo)localStorage.setItem('doctorsv.archive.bridge',ctx.archivo_diario.endpoint_lector);renderNav();return ctx;}).finally(()=>{ctxPending=null;});return ctxPending;
  }
  function isFriday(){return ctx?.hoy===day()?ctx.viernes:new Intl.DateTimeFormat('en-US',{weekday:'long',timeZone:'America/El_Salvador'}).format(new Date())==='Friday';}
+ function orderMenus(){
+  const groups=[['Operaciones',['ejecutivo','operaciones','asistente','planificador']],['Monitoreo',['hubHome','incidencias','hubHistory','hubAnalytics','escalados','reportes','registros']],['Personal en campo',['hubPeople','equipo','hubMap','hubTrack','adminTracking','rutas','staffHistory','fieldReport','sitios','formularios']],['Recursos humanos',['p4Marks','hubMarks','adminAttendance','horasJornada','v30Weekend','jornada','hubPermits','hubApprovals','adminPermissions','permisos','radioMarks']],['Administración',['usuarios','zonas','hubBranches','formulariosAdmin','v30Links','p4Logs','v30Archive']]];
+  const paths={home:'M3 10l9-7 9 7v11h-6v-7H9v7H3Z',clock:'M12 8v5l3 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',person:'M20 21v-2a7 7 0 0 0-14 0v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',route:'M6 3a3 3 0 1 0 0 6h12a3 3 0 1 1 0 6H6a3 3 0 1 0 0 6',file:'M6 2h8l5 5v15H6ZM14 2v6h5M9 12h7M9 16h7',exit:'M10 17l5-5-5-5m5 5H3m9-8h8v16h-8',settings:'M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0'};
+  const svg=type=>'<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(paths[type]||paths.file)+'"/></svg>';
+  const field=['visitador','supervisor','radiologo'].includes(role()),fieldOrder=['home','personalDashboard','miDashboard','tracking','jornada','radioDay','sitios','formularios','incidencias','permisos','solicitarCierre'];
+  for(const id of ['nav','doctor-rail-nav']){
+   const nav=document.getElementById(id);if(!nav)continue;const compact=id==='doctor-rail-nav',seen=new Set(),items=[],actions=[];let logout=null;const sign=nav.querySelector('#dsv-side-signoff');
+   for(const button of [...nav.querySelectorAll('button')]){
+    const key=button.dataset.view||(button.hasAttribute('data-field-home33')?'home':'');
+    const signature=key||JSON.stringify([button.dataset.cmd,button.dataset.hub,button.textContent.trim(),button.title]);if(seen.has(signature))continue;seen.add(signature);
+    const text=button.textContent.trim()||button.getAttribute('aria-label')||button.title||key;button.title=button.title||text;button.setAttribute('aria-label',text);
+    if(!button.querySelector('svg'))button.insertAdjacentHTML('afterbegin',svg(button.dataset.cmd==='logout'?'exit':/hora|jornada|permiso|cierre/i.test(text)?'clock':/ruta|tracking|mapa|sitio/i.test(text)?'route':/personal|usuario|equipo/i.test(text)?'person':/resumen|tablero/i.test(text)?'home':key?'file':'settings'));
+    if(button.dataset.cmd==='logout'){logout=button;continue;}
+    if(key)items.push({button,key,text});else actions.push(button);
+   }
+   const fragment=document.createDocumentFragment();
+   if(field){items.sort((a,b)=>(fieldOrder.indexOf(a.key)<0?999:fieldOrder.indexOf(a.key))-(fieldOrder.indexOf(b.key)<0?999:fieldOrder.indexOf(b.key)));for(const item of items)fragment.append(item.button);}
+   else {
+    for(const item of items.filter(x=>['home','personalDashboard','miDashboard'].includes(x.key)))fragment.append(item.button);
+    const used=new Set(['home','personalDashboard','miDashboard']);
+    for(const [title,keys]of groups){const selected=items.filter(x=>keys.includes(x.key)).sort((a,b)=>keys.indexOf(a.key)-keys.indexOf(b.key));if(!selected.length)continue;const details=document.createElement('details');details.className='nav-fold ordered-module';details.open=true;const heading=document.createElement('summary');heading.innerHTML=svg(title==='Recursos humanos'?'clock':title==='Personal en campo'?'route':title==='Administración'?'settings':'file')+'<span>'+title+'</span>';details.append(heading);for(const item of selected){used.add(item.key);details.append(item.button);}fragment.append(details);}
+    for(const item of items.filter(x=>!used.has(x.key)))fragment.append(item.button);
+   }
+   const footer=document.createElement('div');footer.className='doctor-side-footer ordered-footer';for(const button of actions)footer.append(button);if(logout)footer.append(logout);fragment.append(footer);if(sign)fragment.append(sign);nav.replaceChildren(fragment);
+  }
+ }
  const navBefore=renderNav;
  renderNav=function(...args){const r=navBefore(...args);if(!state?.user)return r;for(const id of ['nav','doctor-rail-nav']){
   const nav=document.getElementById(id);if(!nav)continue;
   for(const b of nav.querySelectorAll('[data-view="rutas"],[data-view="v30Weekend"],[data-view="v30Links"]'))if((b.dataset.view==='rutas'&&!canRoutes())||(b.dataset.view==='v30Weekend'&&!canRoutes())||(b.dataset.view==='v30Links'&&role()!=='admin'))b.remove();
   const items=[...(canRoutes()?[['rutas','Asignación de rutas'],['v30Weekend','Jornada fin de semana · 4h / 8h']]:[]),...(role()==='admin'?[['v30Links','Formularios · enlaces externos'],['v30Archive','Archivo diario · Drive']]:[])];
   for(const [key,label]of items)if(!nav.querySelector('[data-view="'+key+'"]')){const b=document.createElement('button');b.type='button';b.dataset.cmd='nav';b.dataset.view=key;b.textContent=label;nav.append(b);}
- }return r;};
+ }orderMenus();return r;};
  const renderBefore=render;
  render=function(...args){generation++;if(state?.user&&['rutas','v30Weekend','v30Links','v30Archive'].includes(view)){
   clearInterval(hubTimer);hubTimer=null;renderNav();const content=document.getElementById('content');content.innerHTML='<div class="v30-panel" role="status">Cargando catálogos…</div>';const g=generation;
