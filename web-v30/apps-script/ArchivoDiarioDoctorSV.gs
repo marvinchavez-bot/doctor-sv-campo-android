@@ -1,14 +1,25 @@
+function diarioOperativo_(){
+ var p=diarioConfig_().p,day=Utilities.formatDate(new Date(),'America/El_Salvador','yyyy-MM-dd');
+ if(p.getProperty('DIARIO_OPERATIVO_FECHA')===day)return;
+ var r=diarioRpc_('archivo_diario_operativo_extraer',{});
+ if(!r.ya_verificado){
+ var bytes=Utilities.newBlob(r.json_canonico,'application/json').getBytes();
+ if(diarioHash_(bytes)!==r.sha256)throw Error('Snapshot operativo alterado');
+ var file=diarioWrite_(diarioDay_(r.fecha),'operativo_'+r.sha256+'.json.gz',Utilities.gzip(Utilities.newBlob(bytes,'application/json')),r.sha256,true);
+ diarioRpc_('archivo_diario_operativo_confirmar',{p_fecha:r.fecha,p_sha256:r.sha256,p_drive_file_id:file.getId(),p_peso_bytes:file.getSize()});
+ }p.setProperty('DIARIO_OPERATIVO_FECHA',day);
+ }
 /** DoctorSV — archivo diario privado v30, PostgREST y Storage directos. */
 var DIARIO_VERSION='doctorsv-diario-v30';
 var DIARIO_TIPOS=['RUTAS_GPS','JORNADAS_MARCACIONES','INCIDENCIAS','LOGS'];
 function diarioConfig_(){
- var p=PropertiesService.getScriptProperties(),key=p.getProperty('SUPABASE_SERVICE_ROLE_KEY')||p.getProperty('SUPABASE_SECRET_KEY');
+ var p=PropertiesService.getScriptProperties(),key=p.getProperty('SUPABASE_SERVICE_ROLE_KEY')||p.getProperty('SUPABASE_SECRET_KEY')||p.getProperty('SUPABASE_SECRET_KEY');
  var url=p.getProperty('SUPABASE_URL')||'https://ypkfumskgcdfhofzjjbm.supabase.co';
  if(!key||!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url))throw Error('Configura las propiedades privadas de Supabase');
  return{p:p,key:key,url:url};
 }
 function diarioOwner_(){if(String(Session.getEffectiveUser().getEmail()).toLowerCase()!=='marvin.chavez@doctorsv.gob.sv')throw Error('Se requiere la cuenta institucional propietaria');}
-function diarioFetch_(path,method,body,binary){var c=diarioConfig_(),o={method:method,headers:c.key.startsWith('sb_secret_')?{apikey:c.key}:{apikey:c.key,Authorization:'Bearer '+c.key},muteHttpExceptions:true,followRedirects:true};if(body!==undefined){o.contentType='application/json';o.payload=JSON.stringify(body);}var r=UrlFetchApp.fetch(c.url+path,o);if(r.getResponseCode()<200||r.getResponseCode()>=300)throw Error('SUPABASE_HTTP_'+r.getResponseCode());return binary?r.getBlob():JSON.parse(r.getContentText()||'null');}
+function diarioFetch_(path,method,body,binary){var c=diarioConfig_(),o={method:method,headers:c.key.startsWith('sb_secret_')?{apikey:c.key}:{apikey:c.key,Authorization:'Bearer '+c.key},muteHttpExceptions:true,followRedirects:true};if(body!==undefined){o.contentType='application/json';o.payload=JSON.stringify(body);}var r=UrlFetchApp.fetch(c.url+path,o);if(r.getResponseCode()<200||r.getResponseCode()>=300){var er={};try{er=JSON.parse(r.getContentText());}catch(ignore){}throw Error('SUPABASE_HTTP_'+r.getResponseCode()+' '+String(er.code||'')+' '+String(er.message||'').slice(0,300));};return binary?r.getBlob():JSON.parse(r.getContentText()||'null');}
 function diarioEndpoint_(){return String(ScriptApp.getService().getUrl()||'').replace(/^https:\/\/script\.google\.com\/a\/[^/]+\/macros\//,'https://script.google.com/macros/');}
 function diarioRpc_(name,args){return diarioFetch_('/rest/v1/rpc/'+name,'post',args||{});}
 function diarioHash_(bytes){return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,bytes).map(function(b){return('0'+((b+256)%256).toString(16)).slice(-2);}).join('');}
@@ -51,28 +62,29 @@ function diarioCopyBatch_(batch,deadline){
  diarioRpc_('archivo_diario_confirmar',{p_lote:batch.lote_id,p_drive_file_id:file.getId(),p_sha256_releido:diarioHash_(Utilities.ungzip(file.getBlob()).getBytes()),p_peso_bytes:file.getSize()});
  props.deleteProperty(cursorKey);return{file:file.getId(),photos:keys.length};
 }
-function diarioContinuador_(enabled){var triggers=ScriptApp.getProjectTriggers().filter(function(t){return t.getHandlerFunction()==='continuarArchivoDiarioDoctorSV';});if(enabled&&!triggers.length)ScriptApp.newTrigger('continuarArchivoDiarioDoctorSV').timeBased().everyMinutes(5).create();if(!enabled)triggers.forEach(ScriptApp.deleteTrigger);}
-function instalarArchivoDiarioDoctorSV(){
+function diarioContinuador_(enabled){var triggers=ScriptApp.getProjectTriggers().filter(function(t){return t.getHandlerFunction()==='continuarArchivoDiarioDoctorSV_';});if(enabled&&!triggers.length)ScriptApp.newTrigger('continuarArchivoDiarioDoctorSV_').timeBased().everyMinutes(5).create();if(!enabled)triggers.forEach(function(t){ScriptApp.deleteTrigger(t);});}
+function instalarArchivoDiarioDoctorSV_(){
  diarioOwner_();var c=diarioConfig_();diarioRoot_();
- ScriptApp.getProjectTriggers().filter(function(t){return t.getHandlerFunction()==='iniciarArchivoDiarioDoctorSV';}).forEach(ScriptApp.deleteTrigger);
- ScriptApp.newTrigger('iniciarArchivoDiarioDoctorSV').timeBased().atHour(3).nearMinute(30).everyDays(1).inTimezone('America/El_Salvador').create();
+ ScriptApp.getProjectTriggers().filter(function(t){return t.getHandlerFunction()==='iniciarArchivoDiarioDoctorSV_';}).forEach(function(t){ScriptApp.deleteTrigger(t);});
+ ScriptApp.newTrigger('iniciarArchivoDiarioDoctorSV_').timeBased().atHour(3).nearMinute(30).everyDays(1).inTimezone('America/El_Salvador').create();
  var url=diarioEndpoint_();c.p.setProperty('DIARIO_PURGA','false');
  diarioRpc_('archivo_diario_configurar',{p_worker:true,p_lector_verificado:false,p_purga:false,p_endpoint:url||null});
  return{version:DIARIO_VERSION,diario:true,zona:'America/El_Salvador',purga:false};
 }
-function iniciarArchivoDiarioDoctorSV(){diarioOwner_();diarioConfig_().p.setProperty('DIARIO_PENDIENTE','true');diarioContinuador_(true);return continuarArchivoDiarioDoctorSV();}
-function continuarArchivoDiarioDoctorSV(){
+function iniciarArchivoDiarioDoctorSV_(){diarioOwner_();diarioConfig_().p.setProperty('DIARIO_PENDIENTE','true');diarioContinuador_(true);return continuarArchivoDiarioDoctorSV_();}
+function continuarArchivoDiarioDoctorSV_(){
  var c=diarioConfig_();if(c.p.getProperty('DIARIO_PENDIENTE')!=='true')return{idle:true};diarioOwner_();
  var lock=LockService.getScriptLock();if(!lock.tryLock(1000))return{ocupado:true};var started=Date.now(),done=0,errors=[];
  try{
+  diarioOperativo_();
   while(Date.now()-started<240000){
    var pending=diarioRpc_('archivo_diario_pendientes',{p_limite:4});
    if(!pending.length){var found=false;DIARIO_TIPOS.forEach(function(type){var r=diarioRpc_('archivo_diario_extraer',{p_tipo:type,p_limite:25});if(r.lote_id)found=true;});if(!found){c.p.deleteProperty('DIARIO_PENDIENTE');diarioContinuador_(false);break;}continue;}
    var progress=false;
    for(var i=0;i<pending.length&&Date.now()-started<240000;i++){
     var batch=pending[i];try{if(batch.estado==='PREPARADO'){var copied=diarioCopyBatch_(batch,started+230000);if(copied.pending)return{copiados:done,continuacion:true};done++;progress=true;}
-     if(c.p.getProperty('DIARIO_PURGA')==='true'){var result=diarioRpc_('archivo_diario_purgar',{p_lote:batch.lote_id,p_limite:50});progress=progress||result.eliminados>0;}
-    }catch(e){errors.push({lote:batch.lote_id,error:String(e.message).slice(0,160)});}
+     if(c.p.getProperty('DIARIO_PURGA')==='true'){var result=diarioRpc_('archivo_diario_purgar',{p_lote:batch.lote_id,p_limite:50});progress=progress||result.eliminados>0||result.cambios_origen>0;if(!result.eliminados&&!result.cambios_origen)diarioRpc_('archivo_diario_aplazar',{p_lote:batch.lote_id,p_error:'Retenido por referencias o requisitos de integridad'});}
+    }catch(e){var message=String(e.message).slice(0,400);errors.push({lote:batch.lote_id,error:message});try{diarioRpc_('archivo_diario_aplazar',{p_lote:batch.lote_id,p_error:message});progress=true;}catch(deferError){errors.push({lote:batch.lote_id,error:'No se pudo aplazar el lote'});}}
    }
    if(!progress)break;
   }
@@ -81,7 +93,7 @@ function continuarArchivoDiarioDoctorSV(){
   return{copiados:done,errores:errors};
  }finally{lock.releaseLock();}
 }
-function habilitarPurgaDiariaDoctorSV(){
+function habilitarPurgaDiariaDoctorSV_(){
  diarioOwner_();var c=diarioConfig_(),url=diarioEndpoint_();
  if(c.p.getProperty('DIARIO_LECTURA_VERIFICADA')!=='true'||!url)throw Error('Primero lee desde el Panel Web un respaldo real mediante este despliegue');
  diarioRpc_('archivo_diario_configurar',{p_worker:true,p_lector_verificado:true,p_purga:true,p_endpoint:url});c.p.setProperty('DIARIO_PURGA','true');return{purga:true};
@@ -110,5 +122,7 @@ function diarioRead_(d){
 }
 function diarioPhotoRead_(d){var r=diarioRpc_('archivo_diario_foto_consultar',{p_token:d.token,p_bucket:d.bucket,p_path:d.path}),file=diarioPrivado_(DriveApp.getFileById(r.drive_file_id)),bytes=file.getBlob().getBytes();if(bytes.length!==r.peso_bytes||diarioHash_(bytes)!==r.sha256)throw Error('Evidencia histórica alterada');return{ok:true,mime:r.mime||'application/octet-stream',base64:Utilities.base64Encode(bytes)};}
 function diarioOutput_(v){return ContentService.createTextOutput(JSON.stringify(v)).setMimeType(ContentService.MimeType.JSON);}
-function doGet(){return diarioOutput_({ok:true,version:DIARIO_VERSION,privados:'Solo POST autenticado'});}
-function doPost(e){try{var d=JSON.parse(e.postData.contents);if(typeof d.token!=='string'||!/^[a-f0-9]{64}$/.test(d.token))throw Error('Sesión requerida');if(d.op==='diario_datos')return diarioOutput_(diarioRead_(d));if(d.op==='foto_diaria')return diarioOutput_(diarioPhotoRead_(d));throw Error('Operación desconocida');}catch(error){return diarioOutput_({ok:false,error:'No se pudo leer el archivo institucional. Verifica la sesión, el alcance y la integridad del respaldo.'});}}
+function diarioDoGet_(){return diarioOutput_({ok:true,version:DIARIO_VERSION,privados:'Solo POST autenticado'});}
+function diarioDoPost_(e){try{var d=JSON.parse(e.postData.contents);if(typeof d.token!=='string'||!/^[a-f0-9]{64}$/.test(d.token))throw Error('Sesión requerida');if(d.op==='diario_datos')return diarioOutput_(diarioRead_(d));if(d.op==='foto_diaria')return diarioOutput_(diarioPhotoRead_(d));throw Error('Operación desconocida');}catch(error){return diarioOutput_({ok:false,error:'No se pudo leer el archivo institucional. Verifica la sesión, el alcance y la integridad del respaldo.'});}}
+
+function estadoArchivoDiarioDoctorSV_(){diarioOwner_();return{version:DIARIO_VERSION,cuenta:Session.getEffectiveUser().getEmail(),claveConfigurada:!!(PropertiesService.getScriptProperties().getProperty("SUPABASE_SERVICE_ROLE_KEY")||PropertiesService.getScriptProperties().getProperty("SUPABASE_SECRET_KEY"))};}
