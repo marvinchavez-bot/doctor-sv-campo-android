@@ -42,7 +42,7 @@ BEGIN
  SELECT EXISTS(SELECT FROM doctor_v2.rutas WHERE asignada_a=p_usuario AND fecha=p_fecha AND estado NOT IN('CANCELADA','ELIMINADA')) INTO tiene_ruta;
  IF p_accion IN('ACTIVAR_TRACKING','INICIO_JORNADA') AND EXISTS(SELECT FROM doctor_v2.jornadas WHERE personal_id=p_usuario AND fecha=p_fecha AND fin IS NOT NULL) THEN RAISE EXCEPTION 'La jornada de esta fecha ya finalizó';END IF;
  libre:=rol='radiologo' OR p_accion IN('INICIO_ALMUERZO','FIN_ALMUERZO')
- OR rol='supervisor' AND p_accion IN('FIN_JORNADA','FINALIZAR_TRACKING');
+;
  IF NOT libre THEN
  SELECT x.* INTO s FROM(
  SELECT b.id,b.nombre,100::double precision radio_m,

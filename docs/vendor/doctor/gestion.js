@@ -595,6 +595,7 @@ document.addEventListener('click',event=>{if(event.target.closest('[data-cmd="st
 let trackingLockScheduled=false;new MutationObserver(()=>{if(trackingLockScheduled)return;trackingLockScheduled=true;requestAnimationFrame(()=>{trackingLockScheduled=false;decorateTrackingLock();installTrackingAdminAction();});}).observe(document.body,{childList:true,subtree:true});
 setInterval(()=>{if(state?.track&&!document.hidden)decorateTrackingLock();},60000);
 function installTrackingAdminAction(){
+ if(window.DoctorWeb30?.ready)return;
  if((state?.user?.accessRole||state?.user?.role)!=='admin'||view!=='hubTrack'||document.getElementById('tracking-admin-open'))return;
  const content=document.getElementById('hub-content');if(!content)return;
  const row=document.createElement('div');row.className='row';row.style.margin='12px 0';row.innerHTML='<button type="button" id="tracking-admin-open" class="outline">'+peopleTodayIcon('check')+' Cierre anticipado por emergencia</button>';content.prepend(row);

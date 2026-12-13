@@ -31,6 +31,6 @@ BEGIN
  END IF;
  IF coalesce(p_datos->>'sesion','')!~'^[0-9]+$' OR p_datos->>'accion' NOT IN('cerrar','aprobar') THEN RAISE EXCEPTION 'Solicitud inválida';END IF;
  SELECT * INTO t FROM doctor_v2.tracking_sesiones WHERE id=(p_datos->>'sesion')::bigint;IF NOT FOUND THEN RAISE EXCEPTION 'Tracking no disponible';END IF;
- RETURN doctor_v2.cierre_gestion_p68(p_clave,CASE WHEN p_datos->>'accion'='aprobar' THEN 'autorizar' ELSE 'finalizar' END,t.personal_id,(t.inicio AT TIME ZONE 'America/El_Salvador')::date,p_datos->>'motivo');
+ RETURN doctor_v2.cierre_gestion_p68(p_clave,'autorizar',t.personal_id,(t.inicio AT TIME ZONE 'America/El_Salvador')::date,p_datos->>'motivo');
 END $f$;
 NOTIFY pgrst,'reload schema';
