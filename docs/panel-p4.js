@@ -164,6 +164,21 @@
  const canRoutes=()=>['admin','monitoreo','supervisor'].includes(role());
  const canClose=()=>['admin','monitoreo'].includes(role());
  function branchCode(s){return (s.codigos_externos||[])[0]||s.id;}
+ function decorateBranchCatalog(){
+  if(role()!=='admin')return;
+  const host=document.getElementById('hub-branches-list');if(!host)return;
+  for(const edit of host.querySelectorAll('[data-hub="branch-edit"]')){
+   const id=String(edit.dataset.id||'').split(':').at(-1),cell=edit.closest('td');if(!cell)continue;
+   let button=cell.querySelector('[data-v30-catalog-code]');
+   if(!button){button=document.createElement('button');button.type='button';button.className='outline small';button.dataset.v30CatalogCode=id;button.textContent='Editar identificador';cell.append(button);button.onclick=async()=>{button.disabled=true;try{await context();if(!ctx.sitios.some(s=>s.id===id))throw Error('La sucursal no está disponible en el catálogo activo.');editBranchCode(id,'');}catch(error){toast(error.message,true);}finally{button.disabled=false;}};}
+   const site=ctx?.sitios.find(s=>s.id===id),name=edit.closest('tr')?.querySelector('td');
+   if(site&&name){let code=name.querySelector('[data-v30-catalog-code-label]');if(!code){code=document.createElement('small');code.dataset.v30CatalogCodeLabel=id;name.append(code);}code.textContent='Identificador Excel: '+branchCode(site);}
+  }
+ }
+ if(typeof hubBranchesList==='function'){
+  const branchListBeforeCode=hubBranchesList;
+  hubBranchesList=function(...args){const result=branchListBeforeCode(...args);decorateBranchCatalog();if(state?.user&&role()==='admin')void context().then(decorateBranchCatalog).catch(()=>{});return result;};
+ }
  function openBranchCodes(query=''){
   if(role()!=='admin')return;
   showModal('Identificadores de sucursales para Excel','<div class="v30-panel"><p>Modifica el código que usarás al cargar rutas por Excel. El ID interno conserva las rutas, visitas e historial existentes.</p><label>Buscar código o nombre<input type="search" id="v30-branch-code-search" value="'+esc30(query)+'"></label><p id="v30-branch-code-count" role="status"></p><div class="v30-scroll" id="v30-branch-code-list"></div></div>');
