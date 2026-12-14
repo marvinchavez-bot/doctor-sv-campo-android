@@ -1,7 +1,7 @@
 {
   "versionName": "10.0.0.30",
-  "versionCode": 71,
-  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.30-r71/DoctorSV-Campo-10.0.0.30-r71.apk",
-  "sha256": "405ee84c45c57b4838aaee7125cbaf804ec393ae0974edac1267583fc876b5cd",
-  "notes": "Cierre diferenciado: supervisores pueden finalizar tracking y jornada fuera de sitio al cumplir la duración o tener aprobación. Visitadores requieren sitio verificado/asignado. Botones activados automáticamente a las 8 horas o a las 4 horas solo en fines de semana programados. Inicio siempre verificado. Admin puede modificar y eliminar asignaciones vigentes de cualquier visitador o supervisor."
+  "versionCode": 72,
+  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.30-r72/DoctorSV-Campo-10.0.0.30-r72.apk",
+  "sha256": "5a05a814862b83db27a794452410da4721af6a74c1d2a2cf949ac504bf057b63",
+  "notes": "Corrige los sitios asignados que no aparecían por el departamento del supervisor. Marcador de sitio con consulta de hoy, mañana o fecha del calendario; las visitas se registran en su fecha con GPS. Identificadores oficiales del Excel y búsquedas por código o nombre. Actualizar sobre la instalación actual sin desinstalar."
 }
