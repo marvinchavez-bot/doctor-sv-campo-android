@@ -24,11 +24,11 @@
   controls();const session=token,selected=date,key=session+'|'+selected,hit=cache.get(key);
   if(!force&&hit&&Date.now()-hit.at<90000){if(appliedState!==state||appliedDate!==selected){apply(hit.data);render();}return;}
   if(pending.has(key))return pending.get(key);
-  const serial=++request,status=document.getElementById('marker-date-status');if(status){status.dataset.error='';status.textContent='Actualizando sitios asignados…';}
+  const serial=++request,status=document.getElementById('marker-date-status');const select=document.getElementById('site-select');if(select)select.disabled=true;if(status){status.dataset.error='';status.textContent='Actualizando sitios asignados…';}
   const job=D.rpc('doctor_rutas_personales_fecha',{p_token:session,p_fecha:selected}).then(result=>{
    if(token!==session)return;cache.set(key,{at:Date.now(),data:result});
-   if(view!=='sitios'||date!==selected||serial!==request)return;apply(result);render();
-  }).catch(error=>{if(token!==session||date!==selected||view!=='sitios')return;const target=document.getElementById('marker-date-status');if(target){target.dataset.error='true';target.textContent='No se pudieron cargar los sitios: '+error.message;}}).finally(()=>pending.delete(key));pending.set(key,job);return job;
+   if(view!=='sitios'||date!==selected)return;apply(result);render();
+  }).catch(error=>{if(token!==session||date!==selected||view!=='sitios')return;const control=document.getElementById('site-select');if(control){control.innerHTML='<option value="">No se pudieron cargar los sitios</option>';control.disabled=true;}const target=document.getElementById('marker-date-status');if(target){target.dataset.error='true';target.textContent='No se pudieron cargar los sitios: '+error.message;}}).finally(()=>pending.delete(key));pending.set(key,job);return job;
  }
  const beforePending=pendingSites;
  pendingSites=function(){if(!allowed())return beforePending();const selected=view==='sitios'?date:today(),done=new Set((state.visits||[]).map(v=>v.Ruta_ID+':'+v.Sitio_ID));return(state.routes||[]).filter(r=>r.Fecha===selected&&!['ELIMINADA','CANCELADA'].includes(r.Estado)).flatMap(r=>(r.sites||[]).filter(s=>!s.visited&&!done.has(r.ID+':'+s.id)).map(s=>({route:r,site:s})));};
