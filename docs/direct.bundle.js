@@ -3096,6 +3096,13 @@ const projectionBefore=incProjection_;
 incProjection_=function(ticket,messages){const result=projectionBefore(ticket,messages);if(['Pendiente','En Seguimiento','Finalizado'].includes(ticket.Estado))result.Estado=ticket.Estado;return result;};
 
 spLeaveAnalytics_=function(){return []};
+const employeeBranchesBeforeAssigned=employeeBranches_;
+employeeBranches_=function(employeeId){
+ const ordinary=employeeBranchesBeforeAssigned(employeeId),assigned=new Set(rows_('Rutas_Asignadas').filter(r=>live_(r)&&String(r.Empleado_ID)===String(employeeId)&&r.Fecha===day_()).flatMap(routeSites_).map(s=>s.key));
+ const merged=new Map(ordinary.map(b=>[b.key,b]));
+ for(const b of branches_())if(assigned.has(b.key))merged.set(b.key,b);
+ return Array.from(merged.values());
+};
 spAll_=function(table){const names={marcaciones:'Marcaciones',permisos_rrhh:'Permisos_RRHH',empleados:'Empleados',incidencias_app:'Incidencias_App'};const list=names[table]?rows_(names[table]):table.startsWith('formularios')?TYPES.flatMap(t=>rows_('Formularios_'+t)):[];return list.map(r=>({_doctor_v2_decoded:r}));};
 
 const areaNormalize=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036F]/g,'').trim().toLowerCase();
