@@ -3152,7 +3152,7 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
       return { _row: c.id, ID: c.id, Username: c.usuario, Nombre: person(c.personal_id), Role: p?.rol, Empleado_ID: c.personal_id, Departamento: dep(p?.departamento_id), Activo: c.activo, Cambio_Clave_Obligatorio: c.cambio_obligatorio, Email: p?.correo || "", Telefono: p?.telefono || "" };
     });
     rows.Departamentos = s.departamentos.map((dp) => ({ ID: dp.id, Nombre: dp.nombre, Activo: true }));
-    for (const type of serviceTypes) rows["Sucursales_" + type] = s.sucursales.filter((b) => b.tipo === type && !b.eliminado_en).map((b) => ({ _row: b.id, ID: b.id, Nombre: b.nombre, Cadena: b.cadena, Direccion: b.direccion, Departamento: dep(b.departamento_id), Zona: dep(b.departamento_id), Telefono: b.telefono, Latitud: b.latitud, Longitud: b.longitud, Radio_Mts: b.radio_m, Radio_M: b.radio_m, Activo: b.activo }));
+    for (const type of serviceTypes) rows["Sucursales_" + type] = s.sucursales.filter((b) => b.tipo === type && !b.eliminado_en).map((b) => ({ _row: b.id, ID: b.id, Codigo: b.codigo_excel || b.importacion?.codigo_externo_rutas || b.id, Nombre: b.nombre, Cadena: b.cadena, Direccion: b.direccion, Departamento: dep(b.departamento_id), Zona: dep(b.departamento_id), Telefono: b.telefono, Latitud: b.latitud, Longitud: b.longitud, Radio_Mts: b.radio_m, Radio_M: b.radio_m, Activo: b.activo }));
     rows.Zonas_Supervisores = s.personal.filter((p) => p.rol === "supervisor").map((p) => ({ _row: p.id, ID: p.id, Supervisor_ID: p.id, Zona: dep(p.departamento_id), Sitios_JSON: JSON.stringify(s.supervisor_sitios.filter((ss) => ss.supervisor_id === p.id).map((ss) => {
       const site = sites.get(ss.sucursal_id);
       return site ? site.tipo + ":" + site.id : null;
@@ -4069,7 +4069,7 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
     const fetchData = async () => {
       if (window.DoctorAPK && name2 === "doctor_v2_campo") return rpc("doctor_apk_campo", { p_token: currentToken, p_accion: data.p_accion, p_solicitud: data.p_solicitud, p_datos: data.p_datos });
       if (window.DoctorAPK && name2 === "doctor_v2_interfaz_datos") {
-        const k = "doctor.catalog.p5." + createHash("sha256").update(currentToken).digest("hex");
+        const k = "doctor.catalog.p72." + createHash("sha256").update(currentToken).digest("hex");
         if (!catalogs) try {
           catalogs = JSON.parse(localStorage.getItem(k) || "null");
         } catch {
@@ -4078,7 +4078,7 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
         if (!catalogs) {
           catalogs = Object.fromEntries(["sucursales", "departamentos", "formularios", "servicios", "catalogo_servicios", "sitios_verificados"].map((k2) => [k2, r[k2] || []]));
           try {
-            for (const old2 of Object.keys(localStorage)) if (old2.startsWith("doctor.catalog.p5.") && old2 !== k) localStorage.removeItem(old2);
+            for (const old2 of Object.keys(localStorage)) if (old2.startsWith("doctor.catalog.") && old2 !== k) localStorage.removeItem(old2);
             localStorage.setItem(k, JSON.stringify(catalogs));
           } catch {
           }

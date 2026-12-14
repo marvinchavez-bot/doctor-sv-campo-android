@@ -295,7 +295,7 @@ let branchesDepartmentSelected='',branchesServiceSelected='';
 const branchSearchNormalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 function filterBranchesByDepartment(branches,department,query,service=''){
  const dep=branchSearchNormalize(department),q=branchSearchNormalize(query);
- return branches.filter(b=>(!service||b.type===service)&&(!dep||branchSearchNormalize(b.Departamento||b.departamento)===dep)&&(!q||branchSearchNormalize([b.ID,b.Nombre,b.Cadena,b.Departamento,b.Direccion,serviceRegistryName(b.type)].join(' ')).includes(q)));
+ return branches.filter(b=>(!service||b.type===service)&&(!dep||branchSearchNormalize(b.Departamento||b.departamento)===dep)&&(!q||branchSearchNormalize([b.Codigo,b.ID,b.Nombre,b.Cadena,b.Departamento,b.Direccion,serviceRegistryName(b.type)].join(' ')).includes(q)));
 }
 function mountBranchesDepartmentFilter(){
  const search=document.getElementById('hub-branch-search');if(!search)return;
@@ -2741,7 +2741,7 @@ routeChoices=function(){
  }
  for(const key of selected.keys())if(!keys.has(key)||!byKey.has(key))selected.delete(key);
  const fold=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(),q=fold(form.elements.siteSearch?.value);
- const rows=branches.filter(b=>service&&person&&dep&&keys.has(b.key)&&b.type===service&&(b.zone||b.Departamento)===dep&&(!q||fold([b.Nombre,b.ID,b.Direccion].join(' ')).includes(q)));
+ const rows=branches.filter(b=>service&&person&&dep&&keys.has(b.key)&&b.type===service&&(b.zone||b.Departamento)===dep&&(!q||fold([b.Codigo,b.Nombre,b.ID,b.Direccion].join(' ')).includes(q)));
  const message=!person?'Selecciona una persona para comenzar.':!dep?'Selecciona un departamento.':!service?'Selecciona un servicio.':'No hay sitios disponibles con estos filtros.';
  document.getElementById('route-sites').innerHTML=rows.map(b=>'<label class="site-check"><input type="checkbox" name="sites" value="'+esc(b.key)+'" '+(selected.has(b.key)?'checked':'')+'><span><strong>'+esc(b.Nombre)+'</strong><small>'+esc(b.Departamento||b.zone)+' · '+esc(b.Direccion||'')+'</small></span></label>').join('')||empty(message);
  const shown=new Set(rows.map(b=>b.key));
