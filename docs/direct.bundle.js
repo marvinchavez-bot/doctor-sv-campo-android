@@ -4462,17 +4462,18 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
   }
   var serviceCatalog = null;
   var serviceCatalogToken = "";
+  var serviceCatalogAt = 0;
   async function runPlanner(op, data, t) {
     currentToken = ownToken(t);
     const call = (d) => planner({ op, ...d }, { token: currentToken, request, cfg: {}, external: () => {
       throw Error("El proveedor IA requiere un servidor seguro autorizado.");
     } });
     if (op === "serviciosCatalogo") {
-      if (window.DoctorAPK && catalogs?.catalogo_servicios && !Array.isArray(catalogs.catalogo_servicios)) return structuredClone(catalogs.catalogo_servicios);
-      if (serviceCatalogToken === currentToken && serviceCatalog) return structuredClone(serviceCatalog);
+      if (serviceCatalogToken === currentToken && serviceCatalog && Date.now() - serviceCatalogAt < 3e5) return structuredClone(serviceCatalog);
       const r = await call(data);
       serviceCatalog = r;
       serviceCatalogToken = currentToken;
+      serviceCatalogAt = Date.now();
       return r;
     }
     if (["guardarServicio", "estadoServicio", "guardarSitioServicio", "guardarFormulario"].includes(op)) {
