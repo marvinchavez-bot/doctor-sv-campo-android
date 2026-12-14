@@ -10,3 +10,12 @@ html.theme-dark .v30-panel,html.theme-dark #v30-photo-dialog{color:#f8fafc}.them
 .choices a.form-choice{text-decoration:none;color:inherit;display:flex;flex-direction:column;text-align:left}.choices a.form-choice .symbol svg{width:30px;height:30px}
 
 .choices [data-v30-external-link],.choices [data-field30-link]{border-top:4px solid var(--external-color,#2563eb);background:color-mix(in srgb,var(--external-color,#2563eb) 14%,var(--card,#ffffff))}.choices [data-v30-external-link] .symbol,.choices [data-field30-link] .symbol{color:var(--external-color,#2563eb)}
+
+/* Keep the report and its management independently scrollable. */
+html body dialog#modal.v30-inc-modal[open]{display:flex!important;flex-direction:column;height:80dvh!important;max-height:80dvh!important;overflow:hidden!important}
+html body #modal.v30-inc-modal>.modal-head{flex:none;position:relative;z-index:3}
+html body #modal.v30-inc-modal #modal-body{display:flex!important;flex:1;min-height:0;height:auto!important;max-height:none!important;overflow:hidden!important;padding:16px!important}
+html body #modal.v30-inc-modal .v30-incident{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;flex:1;min-height:0;height:100%;width:100%;margin:0!important;overflow:hidden;align-items:stretch}
+html body #modal.v30-inc-modal .v30-incident>section{min-width:0;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:0 10px 16px 0;-webkit-overflow-scrolling:touch}
+html body #modal.v30-inc-modal .v30-history{max-height:none;overflow:visible}
+@media(max-width:759px){html body #modal.v30-inc-modal #modal-body{overflow-y:auto!important}html body #modal.v30-inc-modal .v30-incident{grid-template-columns:minmax(0,1fr);height:auto;overflow:visible;flex:none}html body #modal.v30-inc-modal .v30-incident>section{max-height:52dvh}}
