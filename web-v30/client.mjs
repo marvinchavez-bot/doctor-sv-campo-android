@@ -7,16 +7,27 @@ function client(jwt=''){
  if(clients.has(jwt))return clients.get(jwt);
  const instance=createClient(URL_BASE,API_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},global:{headers:jwt?{Authorization:'Bearer '+jwt}:{},fetch:async(input,options={})=>{
   const headers=new Headers(options.headers);if(headers.get('Authorization')==='Bearer '+API_KEY)headers.delete('Authorization');
-  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),15000);const cancel=()=>abort.abort();
+  const detail=String(input).includes('/rpc/panel_v30_incidencia');const abort=new AbortController(),timer=setTimeout(()=>abort.abort(new DOMException('La consulta agotó su tiempo de espera.','TimeoutError')),detail?30000:15000);const cancel=()=>abort.abort(options.signal?.reason);
   if(options.signal?.aborted)abort.abort();else options.signal?.addEventListener('abort',cancel,{once:true});
   try{return await window.fetch(input,{...options,headers,signal:abort.signal,credentials:'omit'});}finally{clearTimeout(timer);options.signal?.removeEventListener('abort',cancel);}
  }}});
  if(clients.size>2)clients.clear();clients.set(jwt,instance);return instance;
 }
+const incidentDetailPending=new Map();
 async function rpcTransport(name,args,jwt=''){
- const {data,error,status}=await client(jwt).rpc(name,args);
- if(error)throw Object.assign(Error(error.message||'No se pudo completar la consulta'),{status,details:error.details});return data;
+ const detail=name==='panel_v30_incidencia',key=detail?JSON.stringify([jwt,args]):null;
+ if(detail&&incidentDetailPending.has(key))return incidentDetailPending.get(key);
+ const run=async()=>{for(let attempt=0;attempt<(detail?2:1);attempt++){
+  const {data,error,status}=await client(jwt).rpc(name,args);
+  if(!error)return data;
+  const transient=/abort|timeout|timed out|failed to fetch|fetch failed|network|canceling statement/i.test(error.message||'')||status>=500;
+  if(detail&&attempt===0&&transient){await new Promise(resolve=>setTimeout(resolve,500));continue;}
+  const message=transient?'No se pudo completar la consulta en este momento. Pulsa Reintentar.':error.message||'No se pudo completar la consulta';
+  throw Object.assign(Error(message),{status,details:error.details});
+ }};
+ const task=run().finally(()=>{if(detail)incidentDetailPending.delete(key);});if(detail)incidentDetailPending.set(key,task);return task;
 }
+
 const COLUMNS=['IDENTIFICADOR INTERNO SUCURSAL','SUCURSAL','TIPO DE VISITA','FECHA VISITA IDEAL','NÚMERO DE VISITADOR','IDENTIFICACIÓN DEL SUPERVISOR'];
 const norm=v=>String(v??'').trim().toUpperCase();
 const siteName=v=>norm(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('FARMACIAS','FARMACIA').replace(/\s+/g,' ');
