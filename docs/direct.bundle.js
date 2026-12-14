@@ -4031,6 +4031,7 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
   var currentToken = "";
   var requestEpoch = 0;
   var nativeBoundToken = "";
+  var serverClockOffset = 0;
   var storageSession = null;
   var storagePending = null;
   var catalogs = null;
@@ -4095,6 +4096,7 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
       return rpc("doctor_directo_operar", { p_accion: action, p_token: currentToken, p_datos: data });
     };
     const task = fetchData().then(async (r) => {
+      if (r?._server_time && Number.isFinite(Date.parse(r._server_time))) serverClockOffset = Date.parse(r._server_time) - Date.now();
       if (name2 === "doctor_v2_interfaz_datos" && typeof r.archivo_bridge === "string" && /^https:\/\/script[.]google[.]com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(r.archivo_bridge)) try {
         localStorage.setItem("doctorsv.archive.bridge", r.archivo_bridge);
       } catch {
@@ -4492,7 +4494,7 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
     }
     return call(data);
   }
-  window.DoctorDirect = { rpc, dispatch, bridge: legacyBridge, hybrid, hybridAll, archiveReady, bridgeArchive, setToken, uploadEvidence, uploadPhotoV30, photoUrl: async (uri) => {
+  window.DoctorDirect = { serverNow: () => Date.now() + serverClockOffset, rpc, dispatch, bridge: legacyBridge, hybrid, hybridAll, archiveReady, bridgeArchive, setToken, uploadEvidence, uploadPhotoV30, photoUrl: async (uri) => {
     const m = /^storage:\/\/([a-z0-9-]+)\/(.+)$/.exec(uri);
     if (!m || !["incidencias-evidencias", "doctor-sv-adjuntos"].includes(m[1])) throw Error("Referencia de evidencia no v\xE1lida");
     try {
