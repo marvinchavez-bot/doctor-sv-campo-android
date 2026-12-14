@@ -1,7 +1,7 @@
 {
   "versionName": "10.0.0.30",
-  "versionCode": 72,
-  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.30-r72/DoctorSV-Campo-10.0.0.30-r72.apk",
-  "sha256": "5a05a814862b83db27a794452410da4721af6a74c1d2a2cf949ac504bf057b63",
-  "notes": "Corrige los sitios asignados que no aparecían por el departamento del supervisor. Marcador de sitio con consulta de hoy, mañana o fecha del calendario; las visitas se registran en su fecha con GPS. Identificadores oficiales del Excel y búsquedas por código o nombre. Actualizar sobre la instalación actual sin desinstalar."
+  "versionCode": 73,
+  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.30-r73/DoctorSV-Campo-10.0.0.30-r73.apk",
+  "sha256": "06193058517aa22f03127d35770c37d71db2de069a14d95858472a1c2aa36805",
+  "notes": "Corrige la comprobación GPS pendiente al iniciar/reanudar tracking. Usa los datos actuales de la ruta asignada. Renueva el catálogo de formularios al abrirlos con caché máxima de cinco minutos. Instalar sobre la versión actual, sin desinstalar, para conservar los datos."
 }
