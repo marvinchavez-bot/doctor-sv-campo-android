@@ -18,7 +18,7 @@ final class GpsGate {
  interface Changed{void update(JSONObject health);}
  private final Activity activity;private final Changed changed;private final Handler handler=new Handler(Looper.getMainLooper());
  private final FusedLocationProviderClient fused;private final SettingsClient settings;private final LocationManager manager;
- private CancellationTokenSource cancellation;private boolean ready=false,resolutionOpen=false;private Result pending;private Runnable deadline;private boolean closed=false;
+ private CancellationTokenSource cancellation;private boolean ready=false,resolutionOpen=false,satelliteMode=false;private Result pending;private Runnable deadline;private boolean closed=false;private android.location.LocationListener satelliteListener;
  private final BroadcastReceiver receiver=new BroadcastReceiver(){public void onReceive(Context c,Intent i){ready=false;notifyChanged();check(false,null);}};
  private final android.database.ContentObserver observer=new android.database.ContentObserver(new Handler(Looper.getMainLooper())){public void onChange(boolean self){ready=false;notifyChanged();check(false,null);}};
  GpsGate(Activity a,Changed listener){activity=a;changed=listener;fused=LocationServices.getFusedLocationProviderClient(a);settings=LocationServices.getSettingsClient(a);manager=(LocationManager)a.getSystemService(Context.LOCATION_SERVICE);
@@ -41,15 +41,17 @@ final class GpsGate {
   final Result expected=pending;if(closed)return;
   com.google.android.gms.location.LocationRequest request=new com.google.android.gms.location.LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY,5000L).setMinUpdateIntervalMillis(1000L).build();
   settings.checkLocationSettings(new LocationSettingsRequest.Builder().addLocationRequest(request).setAlwaysShow(true).build()).addOnSuccessListener(r->{if(closed||success!=null&&pending!=expected)return;
-   settings.isGoogleLocationAccuracyEnabled().addOnSuccessListener(accuracy->{if(closed||success!=null&&pending!=expected)return;ready=permission()&&gps()&&Boolean.TRUE.equals(accuracy);notifyChanged();if(ready){if(success!=null)success.run();}else if(success!=null){finish(null,new Exception("Activa GPS y Precisión de la ubicación de Google en los ajustes de ubicación"));showSettings();}}).addOnFailureListener(e->{if(closed||success!=null&&pending!=expected)return;ready=false;notifyChanged();if(success!=null)finish(null,new Exception("No se pudo comprobar la alta precisión del GPS"));});
+   settings.isGoogleLocationAccuracyEnabled().addOnSuccessListener(accuracy->{if(closed||success!=null&&pending!=expected)return;satelliteMode=!Boolean.TRUE.equals(accuracy);ready=permission()&&gps();notifyChanged();if(ready){if(success!=null)success.run();}else if(success!=null)finish(null,new Exception("Autoriza ubicación precisa y activa el GPS para continuar"));}).addOnFailureListener(e->{if(closed||success!=null&&pending!=expected)return;satelliteFallback(success);});
   }).addOnFailureListener(e->{if(closed||success!=null&&pending!=expected)return;ready=false;notifyChanged();if(resolve&&e instanceof ResolvableApiException&&!resolutionOpen){try{resolutionOpen=true;((ResolvableApiException)e).startResolutionForResult(activity,74);return;}catch(IntentSender.SendIntentException ignored){resolutionOpen=false;}}
-   if(success!=null)finish(null,new Exception("Activa el GPS y la ubicación de alta precisión antes de continuar"));
+   satelliteFallback(success);
   });
  }
+ private void satelliteFallback(Runnable success){satelliteMode=true;ready=permission()&&gps();notifyChanged();if(success!=null){if(ready)success.run();else finish(null,new Exception("Autoriza ubicación precisa y activa el GPS para continuar"));}}
  void showSettings(){activity.startActivity(new Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS));}
  @SuppressWarnings("MissingPermission") private void fix(){
   if(pending==null||cancellation!=null||closed)return;
   if(!permission()||!gps()||!ready){finish(null,new Exception("GPS de alta precisión desactivado"));return;}
+  if(satelliteMode){satelliteFix();return;}
   cancellation=new CancellationTokenSource();final CancellationTokenSource current=cancellation;
   CurrentLocationRequest req=new CurrentLocationRequest.Builder().setPriority(Priority.PRIORITY_HIGH_ACCURACY).setMaxUpdateAgeMillis(0L).setDurationMillis(14500L).build();
   handler.postDelayed(()->{if(cancellation==current){current.cancel();finish(null,new Exception("No se obtuvo una señal fresca de hasta 60 m. Acércate a un lugar abierto y vuelve a intentar"));}},15000L);
@@ -59,6 +61,15 @@ final class GpsGate {
    try{finish(new JSONObject().put("lat",l.getLatitude()).put("lng",l.getLongitude()).put("accuracy",l.getAccuracy()).put("at",Instant.ofEpochMilli(l.getTime()).toString()).put("mock",false).put("age_ms",age),null);}catch(JSONException e){finish(null,e);}
   }).addOnFailureListener(e->{if(cancellation==current)finish(null,e);});
  }
- private void finish(JSONObject fix,Exception error){Result result=pending;pending=null;if(deadline!=null){handler.removeCallbacks(deadline);deadline=null;}if(cancellation!=null){cancellation.cancel();cancellation=null;}if(result!=null)result.complete(fix,error);}
+ @SuppressWarnings("MissingPermission") private void satelliteFix(){
+  if(pending==null||satelliteListener!=null||closed)return;final Result expected=pending;
+  satelliteListener=new android.location.LocationListener(){public void onLocationChanged(Location l){
+   if(closed||pending!=expected)return;long age=(SystemClock.elapsedRealtimeNanos()-l.getElapsedRealtimeNanos())/1_000_000L;boolean mock=Build.VERSION.SDK_INT>=31?l.isMock():l.isFromMockProvider();
+   if(!GpsPolicy.acceptable(gps(),permission(),mock,l.hasAccuracy(),l.getAccuracy(),age))return;
+   try{finish(new JSONObject().put("lat",l.getLatitude()).put("lng",l.getLongitude()).put("accuracy",l.getAccuracy()).put("at",Instant.ofEpochMilli(l.getTime()).toString()).put("mock",false).put("age_ms",age),null);}catch(JSONException e){finish(null,e);}
+  }public void onProviderDisabled(String provider){if(pending==expected)finish(null,new Exception("GPS desactivado durante la comprobación"));}public void onProviderEnabled(String provider){}public void onStatusChanged(String provider,int status,Bundle extras){}};
+  try{manager.requestLocationUpdates(LocationManager.GPS_PROVIDER,1000L,0f,satelliteListener,Looper.getMainLooper());}catch(Exception e){finish(null,new Exception("No se pudo acceder al GPS del teléfono. Revisa el permiso de ubicación precisa de DoctorSV Campo"));}
+ }
+ private void finish(JSONObject fix,Exception error){Result result=pending;pending=null;if(deadline!=null){handler.removeCallbacks(deadline);deadline=null;}if(cancellation!=null){cancellation.cancel();cancellation=null;}if(satelliteListener!=null){manager.removeUpdates(satelliteListener);satelliteListener=null;}if(result!=null)result.complete(fix,error);}
  void close(){closed=true;finish(null,new Exception("Pantalla cerrada"));activity.unregisterReceiver(receiver);activity.getContentResolver().unregisterContentObserver(observer);handler.removeCallbacksAndMessages(null);}
 }
