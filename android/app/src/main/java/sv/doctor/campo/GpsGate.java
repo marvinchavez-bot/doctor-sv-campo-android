@@ -19,6 +19,7 @@ final class GpsGate {
  private final Activity activity;private final Changed changed;private final Handler handler=new Handler(Looper.getMainLooper());
  private final FusedLocationProviderClient fused;private final SettingsClient settings;private final LocationManager manager;
  private CancellationTokenSource cancellation;private boolean ready=false,resolutionOpen=false,satelliteMode=false;private Result pending;private Runnable deadline;private boolean closed=false;private android.location.LocationListener satelliteListener;
+ private final java.util.List<Result> joinedRequests=new java.util.ArrayList<>();
  private final BroadcastReceiver receiver=new BroadcastReceiver(){public void onReceive(Context c,Intent i){ready=false;notifyChanged();check(false,null);}};
  private final android.database.ContentObserver observer=new android.database.ContentObserver(new Handler(Looper.getMainLooper())){public void onChange(boolean self){ready=false;notifyChanged();check(false,null);}};
  GpsGate(Activity a,Changed listener){activity=a;changed=listener;fused=LocationServices.getFusedLocationProviderClient(a);settings=LocationServices.getSettingsClient(a);manager=(LocationManager)a.getSystemService(Context.LOCATION_SERVICE);
@@ -31,7 +32,7 @@ final class GpsGate {
  JSONObject health(){try{return new JSONObject().put("locationPermission",permission()).put("locationEnabled",gps()).put("highAccuracy",ready).put("ready",permission()&&gps()&&ready);}catch(JSONException e){return new JSONObject();}}
  private void notifyChanged(){changed.update(health());}
  void refresh(){check(false,null);}
- void request(Result result){if(pending!=null){result.complete(null,new Exception("Ya se está comprobando el GPS"));return;}pending=result;deadline=()->{if(pending==result)finish(null,new Exception("La comprobación GPS agotó el tiempo. Revisa ubicación precisa y vuelve a intentar"));};handler.postDelayed(deadline,45000L);
+ void request(Result result){if(closed){result.complete(null,new Exception("Pantalla cerrada. Abre nuevamente DoctorSV Campo"));return;}if(pending!=null){joinedRequests.add(result);return;}pending=result;deadline=()->{if(pending==result)finish(null,new Exception("No se obtuvo una señal GPS precisa. Acércate a un lugar abierto y vuelve a intentar"));};handler.postDelayed(deadline,45000L);
   if(!permission()){activity.requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},71);return;}
   check(true,()->fix());
  }
@@ -70,6 +71,6 @@ final class GpsGate {
   }public void onProviderDisabled(String provider){if(pending==expected)finish(null,new Exception("GPS desactivado durante la comprobación"));}public void onProviderEnabled(String provider){}public void onStatusChanged(String provider,int status,Bundle extras){}};
   try{manager.requestLocationUpdates(LocationManager.GPS_PROVIDER,1000L,0f,satelliteListener,Looper.getMainLooper());}catch(Exception e){finish(null,new Exception("No se pudo acceder al GPS del teléfono. Revisa el permiso de ubicación precisa de DoctorSV Campo"));}
  }
- private void finish(JSONObject fix,Exception error){Result result=pending;pending=null;if(deadline!=null){handler.removeCallbacks(deadline);deadline=null;}if(cancellation!=null){cancellation.cancel();cancellation=null;}if(satelliteListener!=null){manager.removeUpdates(satelliteListener);satelliteListener=null;}if(result!=null)result.complete(fix,error);}
+ private void finish(JSONObject fix,Exception error){Result result=pending;pending=null;java.util.List<Result> joined=new java.util.ArrayList<>(joinedRequests);joinedRequests.clear();if(deadline!=null){handler.removeCallbacks(deadline);deadline=null;}if(cancellation!=null){cancellation.cancel();cancellation=null;}if(satelliteListener!=null){manager.removeUpdates(satelliteListener);satelliteListener=null;}if(result!=null)result.complete(fix,error);for(Result listener:joined)listener.complete(fix,error);}
  void close(){closed=true;finish(null,new Exception("Pantalla cerrada"));activity.unregisterReceiver(receiver);activity.getContentResolver().unregisterContentObserver(observer);handler.removeCallbacksAndMessages(null);}
 }

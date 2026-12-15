@@ -1,0 +1,26 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'../ui/native-bootstrap.js'),'utf8').split('\nconst native29=')[0];
+const sent=[],timers=new Map();let timerId=0;
+const window={addEventListener(){}};
+const context={window,console,setTimeout(fn,ms){const id=++timerId;timers.set(id,{fn,ms});return id;},clearTimeout(id){timers.delete(id);},sessionStorage:{setItem(){}},DoctorAndroid:{postMessage(message){sent.push(JSON.parse(message));},deviceId(){return 'test-device';}}};
+vm.runInNewContext(source,context);
+(async()=>{
+ const calls=Array.from({length:25},()=>window.doctorNative('gps'));
+ assert(calls.every(p=>p===calls[0]));assert.equal(sent.length,1);
+ const fix={lat:13.7,lng:-89.2,accuracy:12,at:new Date().toISOString(),mock:false};
+ window.doctorNativeReply({id:sent[0].id,ok:true,result:fix});
+ assert((await Promise.all(calls)).every(r=>r===fix));assert.equal(timers.size,0);
+ const failed=[window.doctorNative('gps'),window.doctorNative('gps')];assert.equal(sent.length,2);
+ window.doctorNativeReply({id:sent[1].id,ok:false,error:'Sin señal precisa'});
+ assert((await Promise.allSettled(failed)).every(r=>r.status==='rejected'&&r.reason.message==='Sin señal precisa'));
+ const timeout=window.doctorNative('gps'),timeoutResult=Promise.allSettled([timeout]);
+ const expiry=[...timers.values()][0];assert.equal(expiry.ms,55000);timers.clear();expiry.fn();
+ assert.equal((await timeoutResult)[0].status,'rejected');
+ const retry=window.doctorNative('gps');const retryId=sent.at(-1).id;
+ window.doctorNativeReply({id:sent.at(-2).id,ok:true,result:{old:true}});
+ window.doctorNativeReply({id:retryId,ok:true,result:fix});assert.equal(await retry,fix);
+ const a=window.doctorNative('status'),b=window.doctorNative('status');assert.notEqual(a,b);
+ for(const item of sent.slice(-2))window.doctorNativeReply({id:item.id,ok:true,result:{active:false}});
+ await Promise.all([a,b]);assert.equal(timers.size,0);
+ console.log('PASS native GPS: 25 callers share one request; success/error/timeout release retries; stale replies ignored; other methods stay independent');
+})().catch(error=>{console.error(error);process.exitCode=1;});

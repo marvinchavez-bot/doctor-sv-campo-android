@@ -5,13 +5,15 @@ window.addEventListener('click',function(event){const button=event.target.closes
 (function () {
   const pending = new Map();
   let sequence = 0;
+  let gpsInFlight = null;
   window.doctorNative = function (method, data) {
-    return new Promise((resolve, reject) => {
+    if (method === 'gps' && gpsInFlight) return gpsInFlight;
+    const task = new Promise((resolve, reject) => {
       const id = String(++sequence);
       const timer = setTimeout(() => {
         pending.delete(id);
         reject(new Error("Android no respondi\u00f3. Revisa permisos y conexi\u00f3n; los puntos se conservan."));
-      }, 180000);
+      }, method === 'gps' ? 55000 : 180000);
       pending.set(id, {
         resolve,
         reject,
@@ -23,6 +25,10 @@ window.addEventListener('click',function(event){const button=event.target.closes
         data: data || {}
       }));
     });
+    if (method !== 'gps') return task;
+    const shared = task.finally(() => { if (gpsInFlight === shared) gpsInFlight = null; });
+    gpsInFlight = shared;
+    return shared;
   };
   window.doctorNativeReply = function (message) {
     const p = pending.get(message.id);

@@ -19,6 +19,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Compilar, probar y revisar
         run: |
+          node android/tools/test-native-gps.cjs
           chmod +x android/gradlew
           android/gradlew -p android --no-daemon --console=plain testReleaseUnitTest lintRelease assembleRelease
       - uses: actions/upload-artifact@v4
