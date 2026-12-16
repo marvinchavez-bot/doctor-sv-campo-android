@@ -3138,8 +3138,8 @@ function webCapture30(p){
  if(!state?.track||!p?.coords||!Number.isFinite(p.timestamp))return;
  const point=position(p),age=Date.now()-p.timestamp;
  if(!Number.isFinite(point.lat)||Math.abs(point.lat)>90||!Number.isFinite(point.lng)||Math.abs(point.lng)>180||!Number.isFinite(point.accuracy)||point.accuracy<=0||point.accuracy>60||age< -3000||age>=15000){updateTrackingStatus('Esperando ubicación reciente con precisión de 60 m o mejor.');return;}
- if(webTrackingLast30?.session===state.track.ID&&(p.timestamp-webTrackingLast30.at<30000||routeDistance({Latitud:webTrackingLast30.lat,Longitud:webTrackingLast30.lng},{Latitud:point.lat,Longitud:point.lng})<20))return;
- if(queue.length>=1000){haltWatch();toast('La cola local alcanzó 1.000 puntos. Conecta internet y sincroniza antes de reanudar.',true);return;}
+ if(webTrackingLast30?.session===state.track.ID){const elapsed=p.timestamp-webTrackingLast30.at,moved=routeDistance({Latitud:webTrackingLast30.lat,Longitud:webTrackingLast30.lng},{Latitud:point.lat,Longitud:point.lng});if(elapsed<15000||(moved<8&&elapsed<60000))return;}
+ if(queue.length>=5000){haltWatch();toast('La cola local alcanzó 5.000 puntos. Conecta internet y sincroniza antes de reanudar.',true);return;}
  webTrackingLast30={session:state.track.ID,at:p.timestamp,lat:point.lat,lng:point.lng};lastCapture=Date.now();
  queue.push({...point,mock:false,id:id(),sessionId:state.track.ID});persistQueue();updateTrackingStatus('Captura web activa. Mantén Safari abierto y la pantalla encendida.');
 }

@@ -17,6 +17,7 @@
  const colors={Farmacia:'#0f9d83',Laboratorio:'#8b5cf6',Imagenes:'#f59e0b',PROC:'#ec4899',Procedimientos:'#ec4899',ISBM:'#2563eb'};
  const statuses={PENDIENTE:'Pendiente',EN_SEGUIMIENTO:'En seguimiento',REQUIERE_INFO_VISITADOR:'Requiere información del reportante',INFO_ACTUALIZADA_VISITADOR:'Información actualizada por el reportante',ESCALADA_GERENCIA:'Escalada a Gerencia',RESUELTA_GERENCIA:'Resuelta por Gerencia',FINALIZADA:'Finalizada',FINALIZADO:'Finalizada'};
  const getState=()=>state;
+ let routeDrawDispose=null,trackingRequest=0;
  let pageGeneration=0,map=null,mapLayers=null,siteLayer=null,lastLogs=[],logCursor=null,logFilters={},jornadas=[],incView=null,personMapTimer=null;
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='hubMap')void loadActivePeople();});
  window.DoctorP4={getState,getJourneys:()=>jornadas,role,ready:true,steps,serviceNames,colors,editJourney,openAudit,loadSites,openIncidentP4,drawJourney};
@@ -92,15 +93,36 @@
  void window.DoctorWeb30?.context().then(()=>{const select=document.querySelector('#p4-track-filter [name=personal]');if(select){const selected=select.value;select.innerHTML=options();select.value=selected;}}).catch(()=>{});
  document.getElementById('p4-track-filter').onsubmit=e=>{e.preventDefault();void loadTracking();};
  }
- async function loadTracking(){const form=document.getElementById('p4-track-filter');if(!form)return;const data=new FormData(form),id=data.get('personal'),day=data.get('fecha'),gen=pageGeneration;if(!id){notice('p4-track-status','Selecciona una persona para buscar su recorrido.');return;}notice('p4-track-status','Buscando recorrido…');try{D.setToken(token);let r=await D.rpc('doctor_directo_ruta_dia',{p_token:token,p_usuario:id,p_fecha:day});let points=r.ruta?.puntos||[];
- if(day<cutoff()&&D.archiveReady()){const h=await D.hybridAll('RUTAS_GPS',id,day,day);const all=new Map(points.map(p=>[[p.t,p.la,p.lo].join('|'),p]));for(const row of h.rows)for(const p of row.datos?.puntos||[])all.set([p.t,p.la,p.lo].join('|'),p);points=[...all.values()].sort((a,b)=>a.t-b.t);}
- const j=await journeyRows(id,day,day);if(gen!==pageGeneration)return;jornadas=j.rows;drawJourney(points,j.rows[0],r.sesiones||[]);notice('p4-track-status',(points.length?points.length+' puntos guardados':'Sin puntos guardados para esta fecha')+' · '+id+' · '+day+(day<cutoff()&&!D.archiveReady()?' · Archivo de Drive pendiente de publicación.':''));
- }catch(e){notice('p4-track-status',e);}}
- function drawJourney(points,j,sessions=[]){mapLayers.clearLayers();let coords=points.map(p=>[Number(p.la),Number(p.lo)]).filter(p=>p.every(Number.isFinite));const quality=window.DoctorRouteQuality?.split(points)||{segments:[coords],gaps:0,omitted:0};coords=quality.segments.flat();for(const segment of quality.segments)if(segment.length>1)L.polyline(segment,{color:'#2563eb',weight:4}).bindPopup('Tramo con puntos GPS registrados').addTo(mapLayers);for(const sample of quality.samples||points.map(p=>({xy:[Number(p.la),Number(p.lo)],t:Number(p.t)})).filter(p=>p.xy.every(Number.isFinite)))L.circleMarker(sample.xy,{radius:4,color:'#1d4ed8',weight:1,fillColor:'#38bdf8',fillOpacity:.9}).bindPopup('<strong>Punto GPS registrado</strong><br>'+E(time(sample.t*1000))).addTo(mapLayers);
- for(const s of sessions)for(const [k,label,c]of [['inicio','Inicio de tracking','#059669'],['fin','Fin de tracking','#ef4444']]){const p=s['ubicacion_'+k];if(!s[k]||!p)continue;const la=Number(p.lat??p.latitud),lo=Number(p.lng??p.longitud);if(!Number.isFinite(la)||!Number.isFinite(lo))continue;const xy=[la,lo];L.circleMarker(xy,{radius:9,color:c,fillOpacity:.8,weight:3}).bindPopup('<strong>'+label+'</strong><br>'+E(time(s[k]))).addTo(mapLayers);coords.push(xy);}
- const ks=['inicio','inicio_almuerzo','fin_almuerzo','fin'];const pinColors=['#059669','#f59e0b','#8b5cf6','#ef4444'];
- for(let i=0;i<ks.length;i++){const p=j?.ubicaciones?.[ks[i]];if(!p||!Number.isFinite(Number(p.lat))||!Number.isFinite(Number(p.lng)))continue;const xy=[Number(p.lat),Number(p.lng)];L.marker(xy,{icon:L.divIcon({className:'p4-pin',html:'<span style="background:'+pinColors[i]+'">'+(i+1)+'</span>',iconSize:[28,34],iconAnchor:[14,34]})}).bindPopup('<strong>'+stepLabels[i]+'</strong><br>'+E(time([j.inicio,j.inicio_almuerzo,j.fin_almuerzo,j.fin][i]))).addTo(mapLayers);coords.push(xy);}
- if(coords.length)map.fitBounds(L.latLngBounds(coords).pad(.15),{maxZoom:16});const box=document.getElementById('p4-track-jornada');box.innerHTML=(j?'<section class="card"><h3>Jornada</h3>'+hoursHtml(Object.fromEntries(steps.map((k,i)=>[k,[j.inicio,j.inicio_almuerzo,j.fin_almuerzo,j.fin][i]])))+editBadge(j)+(role()==='admin'?'<button data-p4-edit="'+j.id+'">Editar horas de marcaje</button>':'')+'</section>':'<p>No hay jornada registrada para esta fecha.</p>')+((quality.gaps||quality.omitted)?'<p class="notice">Puntos azules: GPS recibido. Línea continua: tramos registrados. Hay '+quality.gaps+' interrupciones o saltos de señal y '+quality.omitted+' puntos imprecisos excluidos del dibujo. Los puntos aislados también se muestran. Los intervalos sin captura quedan sin unir para evitar trayectos falsos.</p>':'')+(sessions.length?'<section class="card"><h3>Registro de tracking</h3>'+sessions.map(s=>'<p><strong>Inicio:</strong> '+E(time(s.inicio))+'<br><strong>Fin:</strong> '+E(s.fin?time(s.fin):'Sin finalizar')+'</p>').join('')+'</section>':'');}
+ async function loadTracking(){
+  const form=document.getElementById('p4-track-filter');if(!form)return;const data=new FormData(form),id=data.get('personal'),day=data.get('fecha'),gen=pageGeneration,request=++trackingRequest;
+  if(!id){notice('p4-track-status','Selecciona una persona para buscar su recorrido.');return;}notice('p4-track-status','Buscando recorrido…');
+  const current=()=>gen===pageGeneration&&request===trackingRequest&&document.getElementById('p4-track-filter')===form&&form.elements.personal.value===id&&form.elements.fecha.value===day;
+  try{D.setToken(token);const [routeResult,journeyResult]=await Promise.allSettled([D.rpc('doctor_directo_ruta_dia',{p_token:token,p_usuario:id,p_fecha:day}),journeyRows(id,day,day)]);if(!current())return;
+   if(routeResult.status==='rejected'&&journeyResult.status==='rejected')throw routeResult.reason;
+   const warnings=[],r=routeResult.status==='fulfilled'?routeResult.value:{ruta:{puntos:[]},sesiones:[]};let points=r.ruta?.puntos||[];
+   if(routeResult.status==='rejected')warnings.push('No se pudo leer la captura continua; se muestran las marcaciones disponibles.');
+   if(journeyResult.status==='rejected')warnings.push('No se pudo leer el detalle de jornada; el recorrido GPS se mantiene visible.');
+   if(day<cutoff()&&D.archiveReady()){try{const h=await D.hybridAll('RUTAS_GPS',id,day,day);const all=new Map(points.map(p=>[[p.t,p.la,p.lo].join('|'),p]));for(const row of h.rows)for(const p of row.datos?.puntos||[])all.set([p.t,p.la,p.lo].join('|'),p);points=[...all.values()].sort((a,b)=>a.t-b.t);}catch(e){warnings.push('No se pudo leer el archivo de Drive; se muestra el GPS disponible en Supabase.');}}
+   if(!current())return;jornadas=journeyResult.status==='fulfilled'?journeyResult.value.rows:[];const visible=drawJourney(points,jornadas[0],r.sesiones||[]);
+   notice('p4-track-status',visible.visible+' registros GPS visibles · '+visible.links+' tramos con sentido · '+id+' · '+day+(warnings.length?' · '+warnings.join(' '):''));
+  }catch(e){if(current())notice('p4-track-status',e);}
+ }
+ function drawJourney(points,j,sessions=[]){
+  if(routeDrawDispose){routeDrawDispose();routeDrawDispose=null;}mapLayers.clearLayers();
+  const all=new Map(points.map(p=>[[p.t,p.la,p.lo].join('|'),p])),ks=['inicio','inicio_almuerzo','fin_almuerzo','fin'],latKeys=['lat_inicio','lat_almuerzo','lat_fin_almuerzo','lat_fin'],lngKeys=['lng_inicio','lng_almuerzo','lng_fin_almuerzo','lng_fin'];
+  const location=(key,i)=>{const p=j?.ubicaciones?.[key]||{},la=p.lat??p.latitud??j?.[latKeys[i]],lo=p.lng??p.longitud??j?.[lngKeys[i]];return la==null||lo==null?null:{...p,lat:Number(la),lng:Number(lo)};};
+  for(let i=0;i<ks.length;i++){const p=location(ks[i],i);if(!j?.[ks[i]]||!p||p.sin_nueva_captura_gps||p.tipo==='CIERRE_ADMINISTRATIVO')continue;const t=Date.parse(p.at||p.capturado_en||j[ks[i]])/1000;if(!Number.isFinite(t)||!Number.isFinite(p.lat)||!Number.isFinite(p.lng))continue;const row={t,la:p.lat,lo:p.lng,accuracy:p.accuracy??p.precision_m??0,source:'MARCACION'},key=[t,row.la,row.lo].join('|');if(!all.has(key))all.set(key,row);}
+  const quality=window.DoctorRouteQuality.split([...all.values()],sessions),coords=quality.samples.map(p=>p.xy);
+  routeDrawDispose=window.DoctorRoutePainter.draw(L,map,mapLayers,quality);
+  for(const s of sessions)for(const [k,label,c]of [['inicio','Inicio de tracking','#059669'],['fin','Fin de tracking','#ef4444']]){const p=s['ubicacion_'+k];if(!s[k]||!p)continue;const rawLa=p.lat??p.latitud,rawLo=p.lng??p.longitud;if(rawLa==null||rawLo==null)continue;const xy=[Number(rawLa),Number(rawLo)];if(!xy.every(Number.isFinite))continue;const administrative=p.sin_nueva_captura_gps||p.tipo==='CIERRE_ADMINISTRATIVO';L.circleMarker(xy,{radius:9,color:c,fillOpacity:.8,weight:3}).bindPopup('<strong>'+E(administrative?'Cierre administrativo · última ubicación conocida':label)+'</strong><br>'+E(time(s[k]))+(administrative?'<br>No hubo una nueva captura GPS al cerrar.':'')).addTo(mapLayers);coords.push(xy);}
+  const pinColors=['#059669','#f59e0b','#8b5cf6','#ef4444'];
+  for(let i=0;i<ks.length;i++){const p=location(ks[i],i);if(!j?.[ks[i]]||!p||!Number.isFinite(p.lat)||!Number.isFinite(p.lng))continue;const xy=[p.lat,p.lng],administrative=p.sin_nueva_captura_gps||p.tipo==='CIERRE_ADMINISTRATIVO';L.marker(xy,{icon:L.divIcon({className:'p4-pin',html:'<span style="background:'+pinColors[i]+'">'+(i+1)+'</span>',iconSize:[28,34],iconAnchor:[14,34]})}).bindPopup('<strong>'+stepLabels[i]+'</strong><br>'+E(time(j[ks[i]]))+(administrative?'<br>Cierre administrativo: ubicación anterior, sin una nueva captura GPS.':'')).addTo(mapLayers);coords.push(xy);}
+  if(coords.length)map.fitBounds(L.latLngBounds(coords).pad(.15),{maxZoom:16});
+  const gapLinks=quality.links.filter(x=>x.kind==='gap').length,markCount=quality.samples.filter(p=>p.source==='MARCACION').length;
+  const legend='<section class="card"><h3>Recorrido registrado y sentido</h3><p><span style="color:#1565e8;font-weight:700">━━ Azul con flechas</span>: secuencia de GPS registrados. <span style="color:#d97706;font-weight:700">┄┄ Naranja punteado</span>: conexión orientativa cuando falta señal; no indica la calle exacta.</p><p>'+quality.samples.length+' registros visibles · '+gapLinks+' conexiones orientativas'+(quality.omitted?' · '+quality.omitted+' puntos imprecisos o saltos descartados solo del dibujo':'')+'. Las flechas siguen el orden de hora de los puntos. No se unen sesiones distintas.</p>'+(points.length?'':'<p>No hay captura continua disponible para esta fecha. Se muestran las marcaciones GPS que sí quedaron guardadas.</p>')+'</section>';
+  document.getElementById('p4-track-jornada').innerHTML=legend+(j?'<section class="card"><h3>Jornada</h3>'+hoursHtml(Object.fromEntries(steps.map((k,i)=>[k,[j.inicio,j.inicio_almuerzo,j.fin_almuerzo,j.fin][i]])))+editBadge(j)+(role()==='admin'?'<button data-p4-edit="'+j.id+'">Editar horas de marcaje</button>':'')+'</section>':'<p>No hay jornada registrada para esta fecha.</p>')+(sessions.length?'<section class="card"><h3>Registro de tracking</h3>'+sessions.map(s=>'<p><strong>Inicio:</strong> '+E(time(s.inicio))+'<br><strong>Fin:</strong> '+E(s.fin?time(s.fin):'Sin finalizar')+'</p>').join('')+'</section>':'');
+  return {visible:quality.samples.length,marks:markCount,links:quality.links.filter(l=>window.DoctorRouteQuality.distance(l.a.xy,l.b.xy)>=8).length,gaps:gapLinks};
+ }
  const originalDetail=detail;
  detail=async function(table,id,...args){if(table==='Marcaciones'){await editJourneyDetails(id);return;}return originalDetail(table,id,...args);};
  async function editJourneyDetails(id){D.setToken(token);const r=await D.rpc('doctor_web_jornadas',{p_token:token,p_jornada:Number(String(id).replace(/^v2:/,''))});const j=r.rows[0];if(!j)return originalDetail('Marcaciones',id);jornadas=r.rows;showModal('Detalle de jornada','<p>'+E(j.personal_id+' · '+j.nombre)+'</p>'+hoursHtml(Object.fromEntries(steps.map((k,i)=>[k,[j.inicio,j.inicio_almuerzo,j.fin_almuerzo,j.fin][i]])))+editBadge(j)+(role()==='admin'?'<button data-p4-edit="'+j.id+'">Editar horas de marcaje</button>':''));}
@@ -136,7 +158,7 @@
 (function(){
  if(window.DoctorAPK)return;
  const D=window.DoctorDirect,field=()=>['visitador','supervisor'].includes(state?.user?.role);
- let ownMap=null,ownLine=null,ownTimer=null,ownBusy=false,screenLock=null,fieldState=null,fieldStateAt=0;
+ let ownMap=null,ownLine=null,ownTimer=null,ownBusy=false,ownPainterStop=null,screenLock=null,fieldState=null,fieldStateAt=0;
  const gpsBefore=getGPS;
  getGPS=async function(...args){const p=await gpsBefore(...args);if(field()&&(!p||!Number.isFinite(p.accuracy)||p.accuracy<=0||p.accuracy>60||Date.now()-Date.parse(p.at)>=15000))throw Error('Activa Ubicación precisa y vuelve a intentar: se requiere GPS reciente con precisión de 60 m o mejor.');return p;};
  const apiBefore=api;
@@ -149,9 +171,9 @@
  const paintBefore=jornadaPaintButtons;
  jornadaPaintButtons=function(status=qaGeoStatus){paintBefore(status);if(!field())return;const j=fieldState?.jornada,started=state?.jornada?.Inicio_Jornada,ended=state?.jornada?.Salida;for(const b of document.querySelectorAll('[data-cmd="mark"]')){const n=Number(b.dataset.step);if(n===3){const time=fieldState?fieldState.puede_finalizar_tiempo:started&&Date.now()+(state.clockOffset||0)-Date.parse(started)>=8*3600000;b.disabled=!started||!!ended||!time||(state.user.role!=='supervisor'&&!/^S00/i.test(state.user.employeeId||'')&&!status?.dentro);}if(n===0)b.disabled=!!started||!state.track||watch===null||!status?.dentro;}};
  const renderBefore=render;
- render=function(...args){clearInterval(ownTimer);ownTimer=null;if(ownMap){ownMap.remove();ownMap=null;ownLine=null;}const r=renderBefore(...args);if(field()&&['tracking','jornada'].includes(view)){void refreshField();if(view==='tracking'&&document.getElementById('web-field-map')&&window.L){ownMap=L.map('web-field-map',{preferCanvas:true}).setView([13.78,-88.9],8);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(ownMap);ownLine=L.layerGroup().addTo(ownMap);void ownRoute();ownTimer=setInterval(()=>{if(!document.hidden)void ownRoute();},180000);}}return r;};
+ render=function(...args){if(ownPainterStop){ownPainterStop();ownPainterStop=null;}clearInterval(ownTimer);ownTimer=null;if(ownMap){ownMap.remove();ownMap=null;ownLine=null;}const r=renderBefore(...args);if(field()&&['tracking','jornada'].includes(view)){void refreshField();if(view==='tracking'&&document.getElementById('web-field-map')&&window.L){ownMap=L.map('web-field-map',{preferCanvas:true}).setView([13.78,-88.9],8);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(ownMap);ownLine=L.layerGroup().addTo(ownMap);void ownRoute();ownTimer=setInterval(()=>{if(!document.hidden)void ownRoute();},180000);}}return r;};
  async function refreshField(){try{D.setToken(token);if(!fieldState||Date.now()-fieldStateAt>180000){fieldState=await D.rpc('doctor_apk_estado',{p_token:token});fieldStateAt=Date.now();if(!fieldState.tracking&&state.track){haltWatch();state.track=null;}}jornadaPaintButtons();}catch(e){updateTrackingStatus(e.message);}}
- async function ownRoute(){if(ownBusy||!ownMap||!field())return;ownBusy=true;const target=ownMap;try{D.setToken(token);const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/El_Salvador'}).format(new Date()),p=fieldState?.personal_id||state.user.employeeId||state.user.code||state.user.id;const r=await D.rpc('doctor_directo_ruta_dia',{p_token:token,p_usuario:p,p_fecha:day});if(ownMap!==target)return;ownLine.clearLayers();const xy=(r.ruta?.puntos||[]).map(p=>[Number(p.la),Number(p.lo)]);if(xy.length){L.polyline(xy,{color:'#2563eb',weight:4}).addTo(ownLine);L.circleMarker(xy.at(-1),{color:'#0f9d83',radius:7}).bindPopup('Último punto confirmado').addTo(ownLine);ownMap.fitBounds(L.latLngBounds(xy).pad(.15),{maxZoom:16});}document.getElementById('web-field-map-status').textContent=xy.length+' puntos confirmados de hoy.';}catch(e){const n=document.getElementById('web-field-map-status');if(n)n.textContent=e.message;}finally{ownBusy=false;}}
+ async function ownRoute(){if(ownBusy||!ownMap||!field())return;ownBusy=true;const target=ownMap;try{D.setToken(token);const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/El_Salvador'}).format(new Date()),p=fieldState?.personal_id||state.user.employeeId||state.user.code||state.user.id;const r=await D.rpc('doctor_directo_ruta_dia',{p_token:token,p_usuario:p,p_fecha:day});if(ownMap!==target)return;if(ownPainterStop){ownPainterStop();ownPainterStop=null;}ownLine.clearLayers();const quality=window.DoctorRouteQuality.split(r.ruta?.puntos||[],r.sesiones||[]),xy=quality.samples.map(p=>p.xy);ownPainterStop=window.DoctorRoutePainter.draw(L,ownMap,ownLine,quality);if(xy.length)ownMap.fitBounds(L.latLngBounds(xy).pad(.15),{maxZoom:16});document.getElementById('web-field-map-status').textContent=xy.length+' puntos confirmados de hoy. Flechas: sentido entre puntos. Naranja punteado: intervalo sin señal.';}catch(e){const n=document.getElementById('web-field-map-status');if(n)n.textContent=e.message;}finally{ownBusy=false;}}
  window.addEventListener('doctorWebTrackingClosed',e=>{if(state?.track?.ID===e.detail?.sessionId){haltWatch();state.track=null;fieldState=null;updateTrackingStatus('El administrador o el cierre de jornada finalizó este tracking. Los puntos pendientes se conservan hasta confirmarse.');}});
  document.addEventListener('visibilitychange',()=>{if(!field())return;if(document.hidden){if(queue.length)void flushQueue().catch(()=>{});updateTrackingStatus('La captura web puede pausarse con Safari en segundo plano. Mantén la pantalla encendida.');}else if(state.track){if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;void startWatch().then(()=>flushQueue()).then(()=>refreshField()).catch(e=>updateTrackingStatus(e.message));}});
 })();
@@ -417,21 +439,30 @@
 
 
 
-/* Solo modifica el dibujo. Los puntos originales se conservan en el respaldo. */
+/* La presentación conserva los puntos originales y distingue intervalos sin captura. */
 (function(){
+ const number=v=>v==null||String(v).trim()===''?NaN:Number(v);
  const distance=(a,b)=>{const r=x=>x*Math.PI/180,v=Math.sin(r(b[0]-a[0])/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(r(b[1]-a[1])/2)**2;return 12742000*Math.atan2(Math.sqrt(Math.min(1,v)),Math.sqrt(Math.max(0,1-v)));};
- const timestamp=p=>{const raw=p.t??p.capturado_en??p.fecha;let t=Number(raw);if(!Number.isFinite(t))t=Date.parse(raw)/1000;return t>1e11?t/1000:t;};
- function split(points){
-  const rows=points.map(p=>({xy:[Number(p.la??p.latitud??p.lat),Number(p.lo??p.longitud??p.lng)],t:timestamp(p),accuracy:Number(p.accuracy??p.precision_m??p.precision??0)})).sort((a,b)=>Number.isFinite(a.t)&&Number.isFinite(b.t)?a.t-b.t:0);
-  const spike=new Set();for(let i=1;i<rows.length-1;i++){const a=rows[i-1],b=rows[i],c=rows[i+1],ab=distance(a.xy,b.xy),bc=distance(b.xy,c.xy),ac=distance(a.xy,c.xy),dt1=b.t-a.t,dt2=c.t-b.t;if(dt1>0&&dt2>0&&dt1+dt2<=180&&ab>100&&bc>100&&ab/dt1>55&&bc/dt2>55&&ac<100)spike.add(i);}
-  const segments=[],samples=[];let current=[],previous=null,omitted=0,gaps=0;
-  const close=()=>{if(current.length)segments.push(current);current=[];previous=null;};
-  rows.forEach((p,i)=>{if(spike.has(i)){omitted++;return;}if(!p.xy.every(Number.isFinite)||Math.abs(p.xy[0])>90||Math.abs(p.xy[1])>180||p.accuracy>60){omitted++;close();gaps++;return;}
-   if(previous){const dt=p.t-previous.t,d=distance(previous.xy,p.xy);if(Number.isFinite(dt)&&(dt>180||(d>100&&(dt<=0||d/dt>55)))){close();gaps++;}}
-   current.push(p.xy);samples.push(p);previous=p;
-  });close();return {segments,samples,omitted,gaps};
+ const timestamp=p=>{const raw=p.t??p.capturado_en??p.fecha;let t=number(raw);if(!Number.isFinite(t))t=Date.parse(raw)/1000;return t>1e11?t/1000:t;};
+ function split(points,sessions=[]){
+  const windows=sessions.map(s=>({id:String(s.id),start:Date.parse(s.inicio)/1000-30,end:s.fin?Date.parse(s.fin)/1000:Infinity})).filter(s=>Number.isFinite(s.start)).sort((a,b)=>b.start-a.start);
+  const rows=points.map(p=>{const t=timestamp(p),explicit=p.sesion_id??p.session_id;return {xy:[number(p.la??p.latitud??p.lat),number(p.lo??p.longitud??p.lng)],t,accuracy:Number(p.accuracy??p.precision_m??p.precision??0),source:p.source||'GPS',sid:explicit!=null?String(explicit):windows.find(s=>t>=s.start&&t<=s.end)?.id??null};}).sort((a,b)=>(Number.isFinite(a.t)?a.t:Infinity)-(Number.isFinite(b.t)?b.t:Infinity));
+  const spike=new Set();for(let i=1;i<rows.length-1;i++){const a=rows[i-1],b=rows[i],c=rows[i+1],ab=distance(a.xy,b.xy),bc=distance(b.xy,c.xy),ac=distance(a.xy,c.xy),dt1=b.t-a.t,dt2=c.t-b.t;if(a.sid===b.sid&&b.sid===c.sid&&dt1>0&&dt2>0&&dt1+dt2<=180&&ab>100&&bc>100&&ab/dt1>55&&bc/dt2>55&&ac<100)spike.add(i);}
+  const segments=[],samples=[],links=[];let current=[],previous=null,omitted=0,gaps=0,barrier=false,duplicates=0;
+  const close=()=>{if(current.length)segments.push(current);current=[];};
+  rows.forEach((p,i)=>{
+   if(spike.has(i)){omitted++;return;}
+   if(!p.xy.every(Number.isFinite)||Math.abs(p.xy[0])>90||Math.abs(p.xy[1])>180||!Number.isFinite(p.accuracy)||p.accuracy<0||p.accuracy>60){omitted++;close();barrier=true;return;}
+   if(!Number.isFinite(p.t)){samples.push(p);close();previous=null;barrier=true;return;}
+   if(previous){const dt=p.t-previous.t,d=distance(previous.xy,p.xy);if(dt===0&&d<1){duplicates++;return;}
+    const sameSession=p.sid===previous.sid&&(!windows.length||p.sid!==null);
+    if(!sameSession||dt<=0||(d>100&&d/dt>55)){close();gaps++;}
+    else {const kind=barrier||dt>180||p.source==='MARCACION'||previous.source==='MARCACION'?'gap':'recorded';links.push({a:previous,b:p,kind,seconds:dt});if(kind==='gap'){close();gaps++;}}
+   }
+   current.push(p.xy);samples.push(p);previous=p;barrier=false;
+  });close();return {segments,samples,links,omitted,gaps,duplicates};
  }
- window.DoctorRouteQuality={split,distance};
+ window.DoctorRouteQuality={split,distance,timestamp};
 })();
 
 /* Consulta propia de planificación; no modifica las marcaciones ni el GPS. */
@@ -568,4 +599,28 @@
    showModal('Saldos de permisos',back+'<section class="notice" data-saldo-persona><strong>Saldo mostrado de: '+E(person.id+' · '+person.nombre)+'</strong><p>Fecha consultada: '+E(date)+' · Evento: '+E(eventDate)+'</p></section><form id="leave-balance-filter"><div class="grid"><label>Personal a consultar<select name="employeeId" required>'+options+'</select></label><label>Fecha para consultar año / mes / día<input name="date" type="date" required value="'+E(date)+'"></label><label>Fecha del evento para permisos por evento<input name="eventDate" type="date" required value="'+E(eventDate)+'"></label></div><button>Consultar saldo de esta persona</button><p class="tiny muted">Al cambiar el personal o las fechas, pulsa Consultar para actualizar los valores mostrados.</p></form>'+leaveWarnings(balance.warnings||[])+'<div class="leave-catalog">'+(balance.rules||[]).map(r=>'<article class="leave-period"><h3>'+E(r.name)+'</h3><small>'+E(r.periodKey)+' · '+E(leaveUnit(r.unit))+' · '+E(leavePay(r.pay))+'</small><div class="leave-grid">'+[['Cupo',r.limit],['Usado',r.used],['Pendiente',r.pending],['Saldo',r.remaining],['Disponible',r.available]].map(([label,value])=>'<div><small>'+label+'</small><b>'+leaveN(value)+'</b></div>').join('')+'</div><p>'+E(r.note)+'</p></article>').join('')+'</div>'+config);
   }catch(e){if(session===token&&revision===modalRevision&&document.getElementById('modal')?.open)showModal('Saldos de permisos','<p role="alert">'+E(e.message)+'</p>');}
  };
+})();
+
+(function(){
+ const colors={recorded:'#1565e8',gap:'#d97706'};
+ const angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
+ const time=t=>Number.isFinite(t)?new Date(t*1000).toLocaleString('es-SV',{timeZone:'America/El_Salvador'}):'Hora no disponible';
+ function draw(L,map,layer,quality){
+  const arrows=L.layerGroup().addTo(layer);let disposed=false;
+  for(const segment of quality.segments)if(segment.length>1){L.polyline(segment,{color:'#fff',weight:8,opacity:.95,interactive:false}).addTo(layer);L.polyline(segment,{color:colors.recorded,weight:5,opacity:.95}).bindPopup('Secuencia de posiciones GPS registradas').addTo(layer);}
+  for(const link of quality.links.filter(l=>l.kind==='gap')){const points=[link.a.xy,link.b.xy];L.polyline(points,{color:'#fff',weight:7,opacity:.9,interactive:false}).addTo(layer);L.polyline(points,{color:colors.gap,weight:4,dashArray:'9 8',opacity:.95}).bindPopup('<strong>Conexión orientativa entre dos registros GPS</strong><br>'+time(link.a.t)+' → '+time(link.b.t)+'<br>No hay puntos suficientes para conocer el camino exacto en este intervalo.').addTo(layer);}
+  for(const p of quality.samples)L.circleMarker(p.xy,{radius:3.5,color:'#163d80',weight:1,fillColor:'#6dd9ff',fillOpacity:.95}).bindPopup('<strong>'+(p.source==='MARCACION'?'Marcación con GPS':'Punto GPS registrado')+'</strong><br>'+time(p.t)).addTo(layer);
+  if(quality.samples.length){const first=quality.samples[0],last=quality.samples.at(-1);for(const [p,label,color]of [[first,'Primer GPS registrado','#059669'],[last,'Último GPS registrado','#dc2626']])L.circleMarker(p.xy,{radius:7,color:'#fff',weight:2,fillColor:color,fillOpacity:1}).bindPopup('<strong>'+label+'</strong><br>'+time(p.t)).addTo(layer);}
+  function marker(link,point,a,b){const kind=link.kind,color=colors[kind];L.marker(point,{keyboard:false,icon:L.divIcon({className:'tracking-direction-arrow',iconSize:[24,24],iconAnchor:[12,12],html:'<svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" style="transform:rotate('+angle(a,b)+'deg);filter:drop-shadow(0 1px 2px #0008)"><path d="M4 4 L21 12 L4 20 L9 12 Z" fill="'+color+'" stroke="white" stroke-width="2" stroke-linejoin="round"/></svg>'})}).bindTooltip(kind==='gap'?'Sentido entre registros · intervalo sin GPS':'Sentido del recorrido · orden de hora').addTo(arrows);}
+  function paintArrows(){if(disposed)return;arrows.clearLayers();let until=55,count=0,previous=null,previousKind=null,best=null;const bounds=map.getBounds().pad(.15);
+   for(const link of quality.links){if(previous!==link.a||previousKind!==link.kind)until=55;previous=link.b;previousKind=link.kind;if(window.DoctorRouteQuality.distance(link.a.xy,link.b.xy)<8)continue;const a=map.latLngToLayerPoint(link.a.xy),b=map.latLngToLayerPoint(link.b.xy),length=Math.hypot(b.x-a.x,b.y-a.y);if(length<.1)continue;
+    const mid=map.layerPointToLatLng([(a.x+b.x)/2,(a.y+b.y)/2]);if(length>=12&&bounds.contains(mid)&&(!best||length>best.length))best={link,a,b,mid,length};
+    while(until<=length&&count<120){const f=until/length,point=map.layerPointToLatLng([a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f]);if(bounds.contains(point)){marker(link,point,a,b);count++;}until+=85;}until=Math.max(1,until-length);if(count>=120)break;
+   }
+   if(!count&&best)marker(best.link,best.mid,best.a,best.b);
+  }
+  function dispose(){if(disposed)return;disposed=true;map.off('zoomend moveend',paintArrows);map.off('unload',dispose);arrows.clearLayers();}
+  map.on('zoomend moveend',paintArrows);map.on('unload',dispose);paintArrows();return dispose;
+ }
+ window.DoctorRoutePainter={draw,angle};
 })();
