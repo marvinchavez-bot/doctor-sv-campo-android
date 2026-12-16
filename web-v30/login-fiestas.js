@@ -10,7 +10,7 @@
  .doctor-holiday-greeting{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);white-space:nowrap;padding:5px 15px;border-radius:999px;background:rgba(3,30,78,.72);border:1px solid rgba(255,222,145,.6);color:#fff3cb;box-shadow:0 2px 10px #00245c30;font:600 12px/1.4 system-ui,sans-serif;letter-spacing:.07em}
  .doctor-holiday-snow{position:absolute;inset:0;overflow:hidden}
  .doctor-holiday-flake{position:absolute;left:var(--x);top:-24px;width:var(--size);height:var(--size);border-radius:50%;background:#f8fcff;box-shadow:0 0 5px #bcecff80;opacity:var(--opacity);animation:doctor-holiday-fall var(--duration) linear var(--delay) infinite;will-change:transform}
- .doctor-holiday-flake.star{width:auto;height:auto;background:none;box-shadow:none;color:white;font-size:12px;line-height:1}
+ .doctor-holiday-flake.star{width:auto;height:auto;background:none;box-shadow:none;color:white;font-size:var(--flake-font,14px);line-height:1}
  @keyframes doctor-holiday-fall{from{transform:translate3d(0,-20px,0) rotate(0)}to{transform:translate3d(var(--sway),85vh,0) rotate(230deg)}}
  .doctor-holiday-login[hidden]{display:none!important}
  @media(prefers-reduced-motion:reduce){.doctor-holiday-flake{animation:none;top:var(--rest);opacity:.45}}
@@ -23,7 +23,7 @@
    if(host!==target||!root?.isConnected){remove();host=target;if(getComputedStyle(host).position==='static'){host.classList.add('doctor-holiday-host');ownedHost=true;}
     root=document.createElement('div');root.className='doctor-holiday-login';root.dataset.holidayUntil='2027-01-01T00:00:00-06:00';
     const snow=document.createElement('div');snow.className='doctor-holiday-snow';snow.setAttribute('aria-hidden','true');
-    for(let i=0;i<14;i++){const flake=document.createElement('span');flake.className='doctor-holiday-flake'+(i%5===0?' star':'');if(i%5===0)flake.textContent='❄';flake.style.cssText='--x:'+((i*37+5)%100)+'%;--size:'+(2+i%3)+'px;--opacity:'+(0.35+i%4*0.12)+';--duration:'+(10+i%7)+'s;--delay:-'+(i*1.9)+'s;--sway:'+(i%2?35:-25)+'px;--rest:'+(8+i*6)+'%';snow.append(flake);}
+    for(let i=0;i<14;i++){const flake=document.createElement('span');flake.className='doctor-holiday-flake star';flake.textContent='❄';flake.style.cssText='--flake-font:'+(11+i%4*2)+'px;--x:'+((i*37+5)%100)+'%;--size:'+(2+i%3)+'px;--opacity:'+(0.35+i%4*0.12)+';--duration:'+(10+i%7)+'s;--delay:-'+(i*1.9)+'s;--sway:'+(i%2?35:-25)+'px;--rest:'+(8+i*6)+'%';snow.append(flake);}
     const greeting=document.createElement('span');greeting.className='doctor-holiday-greeting';greeting.textContent='Felices fiestas';root.append(snow,greeting);host.append(root);
    }
    const paused=document.hidden||login.hidden||login.classList.contains('hidden')||getComputedStyle(login).display==='none';if(root.hidden!==paused)root.hidden=paused;

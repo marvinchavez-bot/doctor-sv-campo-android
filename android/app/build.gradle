@@ -31,3 +31,4 @@ preBuild.dependsOn 'packageWebAssets'
 
 
 
+// Login seasonal assets: falling snowflakes, December 2026.
