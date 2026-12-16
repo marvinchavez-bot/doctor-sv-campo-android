@@ -1,7 +1,7 @@
 {
   "versionName": "10.0.0.30",
-  "versionCode": 78,
-  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.30-r78/DoctorSV-Campo-10.0.0.30-r78.apk",
-  "sha256": "53adf574d1d8501979263fcaae49aeae240228a4974f917d4d07491326c9fe5e",
-  "notes": "Login navideño con Santa y renos volando, árbol iluminado, copos de nieve cayendo y Felices fiestas. Se retira automáticamente el 1 de enero de 2027, a medianoche de El Salvador. Conserva las mejoras de tracking con flechas de sentido, captura cada 15 segundos al desplazarse y lotes cada 3 minutos. Instalar sobre la versión actual sin desinstalar para conservar los datos."
+  "versionCode": 79,
+  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.30-r79/DoctorSV-Campo-10.0.0.30-r79.apk",
+  "sha256": "2c003aa95697534a3d58b30a312f19732d8ea86d84fa3b6ae140a8f266f50773",
+  "notes": "Árbol navideño más grande y nieve abundante con 64 copos cayendo continuamente. Conserva Santa con renos volando y Felices fiestas hasta el 1 de enero de 2027 a medianoche de El Salvador. Incluye las mejoras del recorrido GPS y sus flechas de sentido. Instalar sobre la versión actual sin desinstalar para conservar los datos."
 }
