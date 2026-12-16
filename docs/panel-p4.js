@@ -290,13 +290,13 @@
  renderNav=function(...args){const r=navBefore(...args);if(!state?.user)return r;for(const id of ['nav','doctor-rail-nav']){
   const nav=document.getElementById(id);if(!nav)continue;
   for(const b of nav.querySelectorAll('[data-view="rutas"],[data-view="v30Weekend"],[data-view="v30Links"]'))if((b.dataset.view==='rutas'&&!canRoutes())||(b.dataset.view==='v30Weekend'&&!canRoutes())||(b.dataset.view==='v30Links'&&role()!=='admin'))b.remove();
-  for(const b of nav.querySelectorAll('[data-view=v30Closures]'))if(!canClose())b.remove();for(const b of nav.querySelectorAll('[data-view=v76PermitsDate]'))if(!['admin','monitoreo'].includes(role()))b.remove();for(const b of nav.querySelectorAll('[data-view=v76Reports]'))if(!['admin','monitoreo','gerencia'].includes(role()))b.remove();
-  const items=[...(['admin','monitoreo'].includes(role())?[["v76PermitsDate","Permisos de mañana"]]:[]),...(['admin','monitoreo','gerencia'].includes(role())?[["v76Reports","Reportería"]]:[]),...(canRoutes()?[['rutas','Asignación de rutas'],['v30Weekend','Jornada fin de semana · 4h / 8h']]:[]),...(canClose()?[['v30Closures','Cierre anticipado']]:[]),...(role()==='admin'?[['v30Links','Formularios · enlaces externos'],['v30Archive','Archivo diario · Drive']]:[])];
+  for(const b of nav.querySelectorAll('[data-view=v30Closures]'))if(!canClose())b.remove();for(const b of nav.querySelectorAll('[data-view=v76PermitsDate]'))if(window.DoctorAPK||!['admin','monitoreo'].includes(role()))b.remove();for(const b of nav.querySelectorAll('[data-view=v76Reports]'))if(window.DoctorAPK||!['admin','monitoreo','gerencia'].includes(role()))b.remove();
+  const items=[...(!window.DoctorAPK&&['admin','monitoreo'].includes(role())?[["v76PermitsDate","Permisos de mañana"]]:[]),...(!window.DoctorAPK&&['admin','monitoreo','gerencia'].includes(role())?[["v76Reports","Reportería"]]:[]),...(canRoutes()?[['rutas','Asignación de rutas'],['v30Weekend','Jornada fin de semana · 4h / 8h']]:[]),...(canClose()?[['v30Closures','Cierre anticipado']]:[]),...(role()==='admin'?[['v30Links','Formularios · enlaces externos'],['v30Archive','Archivo diario · Drive']]:[])];
   for(const [key,label]of items)if(!nav.querySelector('[data-view="'+key+'"]')){const b=document.createElement('button');b.type='button';b.dataset.cmd='nav';b.dataset.view=key;b.textContent=label;nav.append(b);}
   for(const b of nav.querySelectorAll('[data-view]')){const active=b.dataset.view===view;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
  }orderMenus();return r;};
  const renderBefore=render;
- render=function(...args){generation++;if(state?.user&&['v76PermitsDate','v76Reports'].includes(view)){clearInterval(hubTimer);hubTimer=null;renderNav();window.DoctorReports76.render(view);return;}if(state?.user&&['rutas','v30Weekend','v30Links','v30Archive','v30Closures'].includes(view)){
+ render=function(...args){generation++;if(window.DoctorAPK&&['v76PermitsDate','v76Reports'].includes(view))view='home';if(state?.user&&!window.DoctorAPK&&['v76PermitsDate','v76Reports'].includes(view)){clearInterval(hubTimer);hubTimer=null;renderNav();window.DoctorReports76.render(view);return;}if(state?.user&&['rutas','v30Weekend','v30Links','v30Archive','v30Closures'].includes(view)){
   clearInterval(hubTimer);hubTimer=null;renderNav();const content=document.getElementById('content');content.innerHTML='<div class="v30-panel" role="status">Cargando catálogos…</div>';const g=generation;
   void context().then(()=>{if(g!==generation)return;if(view==='rutas')routesPage();else if(view==='v30Weekend')weekendPage();else if(view==='v30Closures')closurePage();else if(view==='v30Archive')archivePage();else linksPage();}).catch(e=>{if(g===generation)content.innerHTML='<p role="alert">'+esc30(e.message)+'</p><button data-v30-refresh>Reintentar</button>';});return;
  }
@@ -505,6 +505,7 @@
 
 /* Consultas y descargas bajo demanda; sin sondeo de permisos o reportes. */
 (function(){
+ if(window.DoctorAPK)return;
  const D=window.DoctorDirect,V=window.DoctorV30;
  const roles={permisos:['admin','monitoreo'],reportes:['admin','monitoreo','gerencia']};
  const types={JORNADAS:'Marcaciones y jornadas',PERMISOS:'Permisos RR. HH.',INCIDENCIAS:'Incidencias y respuestas',RUTAS_ASIGNADAS:'Rutas asignadas',VISITAS:'Visitas realizadas',RUTAS_GPS:'Puntos GPS por jornada',SUCURSALES:'Catálogo de sucursales',PERSONAL:'Personal',LOGS:'Auditoría',EXCEL_PENDIENTES:'Excel · pendientes de revisión'};

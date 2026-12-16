@@ -1,5 +1,6 @@
 /* Consultas y descargas bajo demanda; sin sondeo de permisos o reportes. */
 (function(){
+ if(window.DoctorAPK)return;
  const D=window.DoctorDirect,V=window.DoctorV30;
  const roles={permisos:['admin','monitoreo'],reportes:['admin','monitoreo','gerencia']};
  const types={JORNADAS:'Marcaciones y jornadas',PERMISOS:'Permisos RR. HH.',INCIDENCIAS:'Incidencias y respuestas',RUTAS_ASIGNADAS:'Rutas asignadas',VISITAS:'Visitas realizadas',RUTAS_GPS:'Puntos GPS por jornada',SUCURSALES:'Catálogo de sucursales',PERSONAL:'Personal',LOGS:'Auditoría',EXCEL_PENDIENTES:'Excel · pendientes de revisión'};
