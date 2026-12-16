@@ -1,7 +1,7 @@
 {
   "versionName": "10.0.0.30",
-  "versionCode": 73,
-  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.30-r73/DoctorSV-Campo-10.0.0.30-r73.apk",
-  "sha256": "06193058517aa22f03127d35770c37d71db2de069a14d95858472a1c2aa36805",
-  "notes": "Corrige la comprobación GPS pendiente al iniciar/reanudar tracking. Usa los datos actuales de la ruta asignada. Renueva el catálogo de formularios al abrirlos con caché máxima de cinco minutos. Instalar sobre la versión actual, sin desinstalar, para conservar los datos."
+  "versionCode": 77,
+  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.30-r77/DoctorSV-Campo-10.0.0.30-r77.apk",
+  "sha256": "fb51522ff32acc4e2a24166766c46e24124278443a8341c17b3bf25d4550ec87",
+  "notes": "Mejora el dibujo del recorrido con flechas de dirección y distingue los tramos sin muestras GPS. Captura movimiento cada 15 segundos (mínimo 8 metros), referencia inmóvil cada 60 segundos y envía lotes cada 3 minutos. Incluye corrección de comprobación GPS y login con nieve y Felices fiestas hasta el 1 de enero de 2027 a medianoche de El Salvador. Instalar sobre la versión existente, sin desinstalar, para conservar los datos."
 }
