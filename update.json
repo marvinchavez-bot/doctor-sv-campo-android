@@ -1,7 +1,7 @@
 {
   "versionName": "10.0.0.30",
-  "versionCode": 79,
-  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.30-r79/DoctorSV-Campo-10.0.0.30-r79.apk",
-  "sha256": "2c003aa95697534a3d58b30a312f19732d8ea86d84fa3b6ae140a8f266f50773",
-  "notes": "Árbol navideño más grande y nieve abundante con 64 copos cayendo continuamente. Conserva Santa con renos volando y Felices fiestas hasta el 1 de enero de 2027 a medianoche de El Salvador. Incluye las mejoras del recorrido GPS y sus flechas de sentido. Instalar sobre la versión actual sin desinstalar para conservar los datos."
+  "versionCode": 80,
+  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.30-r80/DoctorSV-Campo-10.0.0.30-r80.apk",
+  "sha256": "8c18900626b983ffd00c416462a90b1d98046de5f4800805d24aca8336496bb5",
+  "notes": "Supervisores: preaprobar o rechazar permisos pendientes de su personal asignado, con motivo obligatorio. Conserva el bloqueo de permisos propios y otros equipos; la aprobación final permanece en los roles autorizados. Incluye las correcciones web anteriores y el login navideño. Instalar sobre la versión actual sin desinstalar para conservar los datos."
 }
