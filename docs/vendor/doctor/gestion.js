@@ -3289,6 +3289,22 @@ html.doctor-pearl.dsv-brand.dsv-dark body #app .main .topbar{
  if(state?.user&&!state.user.mustChangePassword&&typeof directFlush==='function')void directFlush();
 })();
 
+// Reintentar una sola vez certificados conservados por la validación de horas en permisos por días.
+(()=>{
+ const beforeMedicalRetry=directPending;
+ directPending=async function(...args){
+  const entries=await beforeMedicalRetry(...args);
+  for(const entry of entries){
+   if(entry.action!=='permission'||entry.cancelRequested||entry.owner!==state?.user?.id||entry.medicalDaysRetry81||
+      !/Revisa el tipo, las fechas y las horas del permiso\./.test(String(entry.error||''))||
+      !/ENFERMEDAD|certificaci[oó]n m[eé]dica/i.test(String(entry.data?.type||'')))continue;
+   entry.medicalDaysRetry81=true;entry.blocked=false;entry.nextAttempt=0;entry.error='';entry.status='Pendiente de confirmación';
+   await directStore('put',entry);
+  }
+  return entries;
+ };
+})();
+
 
 (()=>{const before=managementRequest;managementRequest=function(action,data={}){if(action==="managementNotifications"&&(!state?.user||state.user.mustChangePassword))return Promise.resolve({pendientes:0,rows:[]});return before(action,data);};})();
 

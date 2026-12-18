@@ -3417,7 +3417,7 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
       if (!type) throw Error("Tipo de permiso inv\xE1lido");
       if (type.codigo === "ENFERMEDAD" && !data.file) throw Error("Adjunta la certificaci\xF3n m\xE9dica para solicitar este permiso por enfermedad.");
       if (data.file) await subirDocumentoPermiso(token, data.requestId, data.file, request2, storage2);
-      const r = await permisosPilot(["solicitar", { token, codigo: type.codigo, inicio: data.startDate, fin: data.endDate, desde: data.startTime, hasta: data.endTime, evento: data.eventDate || data.evento, horas: type.unidad === "HORAS" ? (Number(data.endTime?.slice(0, 2)) * 60 + Number(data.endTime?.slice(3, 5)) - Number(data.startTime?.slice(0, 2)) * 60 - Number(data.startTime?.slice(3, 5))) / 60 : data.dailyHours ?? data.hoursPerDay, solicitud: data.requestId, observaciones: data.notes || data.observaciones || "" }], request2);
+      const r = await permisosPilot(["solicitar", { token, codigo: type.codigo, inicio: data.startDate, fin: data.endDate, desde: data.startTime, hasta: data.endTime, evento: data.eventDate || data.evento, horas: type.unidad === "HORAS" ? (Number(data.endTime?.slice(0, 2)) * 60 + Number(data.endTime?.slice(3, 5)) - Number(data.startTime?.slice(0, 2)) * 60 - Number(data.startTime?.slice(3, 5))) / 60 : null, solicitud: data.requestId, observaciones: data.notes || data.observaciones || "" }], request2);
       return confirmarPermisoInterfaz(r, { request: request2, p_clave, tables, snap, type, data });
     }
     if (action === "form" || action === "hubForm") {
