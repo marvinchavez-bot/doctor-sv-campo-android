@@ -421,8 +421,18 @@
  form.querySelectorAll('[data-v31-op]').forEach(b=>b.onclick=()=>{if(form.reportValidity())void saveIncident(b.dataset.v31Op);});
  const finish=form.querySelector('[data-v31-finish]');if(finish)finish.onclick=()=>{
   const comment=form.elements.comentario.value;
-  form.innerHTML='<label>Tipificación<select name="tipo" required><option value="">Selecciona…</option><option value="SIN_INCIDENCIA">Sin incidencia</option><option value="AFLUENCIA_ALTA">Afluencia alta</option><option value="SE_ESCALA_EL_CASO">Se escala el caso</option><option value="SALA_FUNCIONANDO_NORMAL">Sala funcionando normal</option></select></label><label>Comentario<textarea name="comentario" required maxlength="6000"></textarea></label><button type="submit">Finalizar</button>';
-  form.elements.comentario.value=comment;form.onsubmit=e=>{e.preventDefault();void saveIncident('FINALIZAR');};
+  form.innerHTML='<label>Tipificación<select name="tipo" required><option value="">Selecciona…</option><option value="SIN_INCIDENCIA">Sin incidencia</option><option value="AFLUENCIA_ALTA">Afluencia alta</option><option value="SE_ESCALA_EL_CASO">Se escala el caso</option><option value="SALA_FUNCIONANDO_NORMAL">Sala funcionando normal</option></select></label><label>Comentario<textarea name="comentario" required maxlength="6000"></textarea></label><button type="submit">Guardar</button>';
+  const comentario=form.elements.comentario,tipo=form.elements.tipo;
+  comentario.value=comment;let automatico='';
+  tipo.onchange=()=>{
+   const etiqueta=tipo.value?tipo.options[tipo.selectedIndex].textContent.trim():'';
+   let texto=comentario.value;
+   if(automatico&&texto===automatico)texto='';
+   else if(automatico&&texto.startsWith(automatico+'\n'))texto=texto.slice(automatico.length+1);
+   comentario.value=etiqueta?(texto?etiqueta+'\n'+texto:etiqueta):texto;
+   automatico=etiqueta;
+  };
+  form.onsubmit=e=>{e.preventDefault();void saveIncident('FINALIZAR');};
  };
  }
 
