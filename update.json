@@ -1,7 +1,7 @@
 {
-  "versionName": "10.0.0.30",
-  "versionCode": 81,
-  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.30-r81/DoctorSV-Campo-10.0.0.30-r81.apk",
-  "sha256": "5e9e7cbf421249d1700a94a185e313d029f8682dfaef666483020d0e7bbc525e",
-  "notes": "Corrige el envío de permisos médicos y otros permisos por días: el campo oculto de horas diarias ya no bloquea solicitudes válidas. Recupera una vez los certificados pendientes por ese error, conservando sus datos, documento y referencia original. Mantiene la certificación obligatoria y la validación de permisos por horas. Instalar sobre la versión actual sin desinstalar para conservar los envíos pendientes."
+  "versionName": "10.0.0.31",
+  "versionCode": 82,
+  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.31-r82/DoctorSV-Campo-10.0.0.31-r82.apk",
+  "sha256": "88914ba5b98b6b4aa1c5819a3a60c735614826e06acb87776fd31eeea5f685f5",
+  "notes": "Guarda el GPS localmente cada 5 segundos y envía lotes cada 10 minutos. Mejora incidencias, notificaciones, cierres y seguimiento del supervisor. Instala sobre la versión actual para conservar los pendientes."
 }
