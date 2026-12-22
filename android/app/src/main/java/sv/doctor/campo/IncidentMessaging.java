@@ -17,6 +17,7 @@ public class IncidentMessaging extends FirebaseMessagingService {
 
     @Override // com.google.firebase.messaging.FirebaseMessagingService
     public void onMessageReceived(RemoteMessage remoteMessage) {
+        if ("management_notice".equals(remoteMessage.getData().get("type"))) { showManagementNotice(remoteMessage); return; }
         StringBuilder sbAppend;
         if ("permission".equals(remoteMessage.getData().get("type"))) {
             showPermissionStatus(remoteMessage);
@@ -62,6 +63,22 @@ public class IncidentMessaging extends FirebaseMessagingService {
             } catch (Exception unused) {
             }
         }
+    }
+
+    private void showManagementNotice(RemoteMessage message) {
+        String recipient=message.getData().get("recipientId"), ref=message.getData().get("reference"), type=message.getData().get("noticeType");
+        if(recipient==null||ref==null||!ref.matches("[A-Z][A-Za-z0-9_-]{1,120}")||!("CIERRE".equals(type)||"ACTUALIZACION".equals(type)))return;
+        try { if(!recipient.equals(getSharedPreferences("incident-push",0).getString("userId",""))||new TrackStore(this).sessionToken().isEmpty())return; } catch(Exception e) { return; }
+        if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)return;
+        boolean closure="CIERRE".equals(type);
+        if(closure&&!ref.matches("(AUT|FIN)-[0-9]{1,18}"))return;
+        String body=closure?(ref.startsWith("FIN-")?"Tu jornada y tracking finalizaron administrativamente.":"Ya puedes finalizar tracking y marcar fin de jornada en sitio verificado."):"Tienes una actualización de la incidencia "+ref;
+        Intent target=new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("recipient_id",recipient).putExtra("notification_ref",ref).putExtra("notification_type",closure?"management":"incidents");
+        if(!closure)target.putExtra("incident_id",ref);
+        PendingIntent pi=PendingIntent.getActivity(this,ref.hashCode(),target,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+        String channel=closure?"requests":"incidents";
+        Notification.Builder b=new Notification.Builder(this,NotificationPolicy.channel(this,channel)).setSmallIcon(R.drawable.ic_doctor).setLargeIcon(NotificationPolicy.brandIcon(this)).setContentTitle("Doctor SV Campo").setContentText(body).setStyle(new Notification.BigTextStyle().bigText(body)).setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(pi);
+        NotificationPolicy.post(this,channel,ref,b.build());
     }
 
     private void showPermissionStatus(RemoteMessage remoteMessage) {

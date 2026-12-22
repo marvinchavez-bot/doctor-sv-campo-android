@@ -1,0 +1,15 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const box={window:{}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../route-quality.js'),'utf8'),box);
+const split=box.window.DoctorRouteQuality.split;
+const p=(t,la,lo,sid=1,accuracy=10)=>({t,la,lo,sesion_id:sid,accuracy,source:'GPS'});
+let q=split([p(100,13.7,-89.2),p(110,13.7004,-89.2),p(120,13.7008,-89.2)]);
+assert.equal(q.samples.length,3);assert.equal(q.links.length,2);assert(q.links.every(x=>x.kind==='recorded'));
+q=split([p(100,13.7,-89.2,1),p(110,13.7004,-89.2,2)]);
+assert.equal(q.links.length,0);
+q=split([p(100,13.7,-89.2),p(110,13.7004,-89.2,1,90),p(120,13.7008,-89.2)]);
+assert.equal(q.omitted,1);assert(q.links.every(x=>x.kind==='gap'));
+q=split([p(100,13.7,-89.2),p(110,14.7,-89.2),p(120,13.7004,-89.2)]);
+assert.equal(q.omitted,1);assert.equal(q.samples.length,2);
+q=split([p(100,13.7,-89.2),p(100,13.7,-89.2)]);
+assert.equal(q.duplicates,1);
+console.log('PASS: precisión, sesiones, saltos, duplicados y trazado GPS');

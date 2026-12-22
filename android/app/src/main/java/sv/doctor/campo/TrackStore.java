@@ -176,19 +176,16 @@ final class TrackStore extends SQLiteOpenHelper {
     }
 
     synchronized void add(JSONObject jSONObject) throws Exception {
-        if (count() >= 25000) {
-            throw new Exception("Almacenamiento de tracking lleno. Sincroniza los puntos pendientes.");
-        }
         ContentValues contentValues = new ContentValues();
         contentValues.put("id", jSONObject.getString("id"));
         contentValues.put("payload", jSONObject.toString());
-        getWritableDatabase().insertWithOnConflict("points", null, contentValues, 4);
+        if(getWritableDatabase().insertWithOnConflict("points", null, contentValues, 4)<0)throw new Exception("No se pudo guardar el punto GPS; revisa el espacio disponible.");
     }
 
     synchronized JSONArray batch() throws Exception {
         JSONArray jSONArray;
         jSONArray = new JSONArray();
-        Cursor cursorRawQuery = getReadableDatabase().rawQuery("SELECT payload FROM points ORDER BY rowid LIMIT 100", null);
+        Cursor cursorRawQuery = getReadableDatabase().rawQuery("SELECT payload FROM points ORDER BY rowid LIMIT 200", null);
         while (cursorRawQuery.moveToNext()) {
             try {
                 jSONArray.put(new JSONObject(cursorRawQuery.getString(0)));

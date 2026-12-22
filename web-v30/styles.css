@@ -19,3 +19,10 @@ html body #modal.v30-inc-modal .v30-incident{display:grid!important;grid-templat
 html body #modal.v30-inc-modal .v30-incident>section{min-width:0;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:0 10px 16px 0;-webkit-overflow-scrolling:touch}
 html body #modal.v30-inc-modal .v30-history{max-height:none;overflow:visible}
 @media(max-width:759px){html body #modal.v30-inc-modal #modal-body{overflow-y:auto!important}html body #modal.v30-inc-modal .v30-incident{grid-template-columns:minmax(0,1fr);height:auto;overflow:visible;flex:none}html body #modal.v30-inc-modal .v30-incident>section{max-height:52dvh}}
+
+/* Enlaces externos: mostrar el color elegido con texto de contraste suficiente. */
+.choices a[data-v30-external-link],.choices a[data-field30-link]{background:var(--external-color,#2563eb);color:var(--external-ink,#fff);border-color:var(--external-color,#2563eb)}
+.choices a[data-v30-external-link] .symbol,.choices a[data-field30-link] .symbol{color:inherit}
+.choices a[data-v30-external-link]:focus-visible,.choices a[data-field30-link]:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+/* Tablero de incidencias nuevas */
+.inc-new table :is(th,td):nth-child(3){display:none}.inc-new table :is(th,td){padding:8px 10px;vertical-align:middle}.inc-new .incident-quick-actions{display:flex;gap:5px;flex-wrap:wrap}.inc-new .incident-quick-actions button{padding:6px 9px;font-size:12px}.inc-new{min-width:0;overflow:auto}
