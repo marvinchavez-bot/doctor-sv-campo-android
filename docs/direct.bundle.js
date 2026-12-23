@@ -4394,7 +4394,14 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
       return r2;
     }
     if (action === "adminLogs") return rpc("doctor_web_auditoria", { p_token: currentToken, ...data });
-    if (action === "incidentFileLink" || action === "permissionFileLink") return fileLink(action, data);
+    if (action === "permissionFileLink") {
+      if (typeof data.id !== "string" || !/^PER-[A-Z0-9-]+-\d+$/.test(data.id)) throw Error("Folio de permiso inválido");
+      const f = await rpc("doctor_permiso_visor", { p_token: currentToken, p_folio: data.id });
+      if (!f?.ruta) return { available: false };
+      if (!["doctor-sv-adjuntos", "incidencias-evidencias"].includes(f.bucket)) throw Error("Ubicación de documento inválida");
+      return { available: true, url: await signedStorage(f.bucket, f.ruta), name: f.nombre, mime: f.mime, bytes: f.bytes };
+    }
+    if (action === "incidentFileLink") return fileLink(action, data);
     if (action === "incidentFile" || action === "downloadFile") {
       const f = await fileLink("incidentFileLink", data), bytes = Buffer.from(await fetch(f.url).then((r2) => r2.arrayBuffer()));
       return { name: f.name, mime: f.mime, base64: bytes.toString("base64") };
