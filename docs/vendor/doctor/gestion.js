@@ -3407,6 +3407,21 @@ html.dsv-web-sidebar28 .dsv-loading-logo small{font-size:14px;color:var(--web-te
  const supportsLoadPopover=typeof loadLogo.showPopover==='function';
  if(supportsLoadPopover)loadLogo.setAttribute('popover','manual');
  let loadTimer;
+ let loadView={name:view,pending:0};
+ function hideLoadLogo(){
+  clearTimeout(loadTimer);
+  loadTimer=undefined;
+  if(supportsLoadPopover&&loadLogo.matches(':popover-open'))loadLogo.hidePopover();
+  loadLogo.hidden=true;
+ }
+ function currentLoadView(){
+  if(loadView.name!==view){
+   hideLoadLogo();
+   loadView={name:view,pending:0};
+  }
+  return loadView;
+ }
+ window.DoctorWebViewChanged=currentLoadView;
  function hasLoadingMessage(container){
   return [...(container?.querySelectorAll('[role=status]')||[])].some(node=>
    /^(cargando|consultando|preparando)\b/i.test(node.textContent.trim()));
@@ -3429,7 +3444,8 @@ html.dsv-web-sidebar28 .dsv-loading-logo small{font-size:14px;color:var(--web-te
   return icon;
  }
  function dataPending(){
-  return state?.user&&(pendingCalls>0||hasLoadingMessage(dialog?.open?modalBody:content));
+  const screen=currentLoadView();
+  return state?.user&&(screen.pending>0||hasLoadingMessage(dialog?.open?modalBody:content));
  }
  function attachLoadLogo(){
   const host=dialog?.open?dialog:document.body;
@@ -3441,13 +3457,7 @@ html.dsv-web-sidebar28 .dsv-loading-logo small{font-size:14px;color:var(--web-te
  }
  function updateLoadLogo(){
   const active=dataPending();
-  if(!active){
-   clearTimeout(loadTimer);
-   loadTimer=undefined;
-   if(supportsLoadPopover&&loadLogo.matches(':popover-open'))loadLogo.hidePopover();
-   loadLogo.hidden=true;
-   return;
-  }
+  if(!active){hideLoadLogo();return;}
   if(!loadLogo.hidden){attachLoadLogo();return;}
   if(loadTimer!==undefined)return;
   loadTimer=setTimeout(()=>{
@@ -3460,12 +3470,22 @@ html.dsv-web-sidebar28 .dsv-loading-logo small{font-size:14px;color:var(--web-te
    attachLoadLogo();
   },380);
  }
- const loadingBeforeLogo=loading;
- loading=function(...args){
-  const result=loadingBeforeLogo.apply(this,args);
+ // Cada promesa termina en la misma pantalla en la que empezó.
+ function trackScreenLoad(run){
+  const screen=currentLoadView();
+  const result=run();
+  if(!result||typeof result.then!=='function')return result;
+  screen.pending++;
   updateLoadLogo();
-  return result;
- };
+  return Promise.resolve(result).finally(()=>{
+   screen.pending--;
+   if(screen===loadView)updateLoadLogo();
+  });
+ }
+ const apiBeforeLoadLogo=api;
+ api=function(...args){return trackScreenLoad(()=>apiBeforeLoadLogo.apply(this,args));};
+ const taskBeforeLoadLogo=task;
+ task=function(...args){return trackScreenLoad(()=>taskBeforeLoadLogo.apply(this,args));};
  const loadChanges=new MutationObserver(updateLoadLogo);
  for(const target of [content,modalBody])if(target)loadChanges.observe(target,{childList:true,subtree:true,characterData:true});
 }
