@@ -3149,13 +3149,127 @@ html.dsv-web-sidebar28 #app#app #sidebar #nav .ordered-footer button[data-cmd=lo
   }
  }
 }
-@media(max-width:360px){
- html.dsv-web-sidebar28 body{--web-logo:8px;--web-toggle:145px}
+
+html.dsv-web-sidebar28 body{--compact-width:76px}
+html.dsv-web-sidebar28 body:not(.nav-open){
+ --web-offset:var(--compact-width);--web-toggle:15px;--web-logo:105px;
+}
+html.dsv-web-sidebar28 #app #compact-menu{
+ position:fixed;inset:76px auto 0 0;width:var(--compact-width);z-index:105;
+ display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 0;
+ box-sizing:border-box;background:var(--web-panel);border-right:1px solid var(--web-line);
+ transition:opacity .16s .16s,visibility .16s .16s;
+}
+html.dsv-web-sidebar28 body.nav-open #app #compact-menu{
+ opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s,visibility .12s;
+}
+#compact-links{display:flex;flex-direction:column;gap:5px;min-height:0;overflow:auto;scrollbar-width:none;margin-bottom:auto}
+html.dsv-web-sidebar28 #app #compact-menu button{
+ display:grid!important;place-items:center;width:46px!important;height:46px!important;min-height:46px!important;
+ padding:0!important;margin:0!important;flex:none;border:0!important;border-radius:13px!important;
+ color:var(--web-muted)!important;background:transparent!important;box-shadow:none!important;
+ transition:background-color .18s,color .18s;
+}
+html.dsv-web-sidebar28 #app #compact-menu button:is(:hover,:focus-visible,[aria-current]){
+ background:color-mix(in srgb,#5785e5 16%,var(--web-panel))!important;
+ color:color-mix(in srgb,#4982ed 55%,var(--web-text))!important;
+}
+html.dsv-web-sidebar28 #app #compact-menu button[aria-current]{box-shadow:inset 3px 0 #4374d4!important}
+html.dsv-web-sidebar28 #app #compact-menu button.exit{background:var(--web-exit-bg)!important;color:var(--web-exit)!important}
+html.dsv-web-sidebar28 #app #compact-menu svg{width:22px!important;height:22px!important;fill:none!important;stroke:currentColor!important;color:inherit!important;pointer-events:none}
+#compact-links hr{width:30px;border:none;border-top:1px solid var(--web-line);margin:5px auto;flex:none}
+#compact-tip{position:fixed;left:calc(var(--compact-width) - 5px);transform:translateY(-50%);z-index:150;
+ background:#162e50;color:white;border-radius:8px;padding:9px 13px;font:600 14px "Segoe UI",sans-serif;
+ max-width:calc(100vw - 100px);pointer-events:none;box-shadow:0 5px 15px #0c1e3830}
+@media(max-width:900px){
+ html.dsv-web-sidebar28 body.nav-open{--web-toggle:15px;--web-logo:105px}
+}
+@media(max-width:700px){
+ html.dsv-web-sidebar28 body{--compact-width:58px}
+ html.dsv-web-sidebar28 #app #compact-menu{top:70px}
+ html.dsv-web-sidebar28 body:is(.nav-open,:not(.nav-open)){--web-toggle:7px;--web-logo:83px}
  html.dsv-web-sidebar28 #app#app .main .topbar #dsv-header-brand{width:124px!important}
 }
+@media(min-width:901px) and (prefers-reduced-motion:no-preference){
+ @keyframes compact-logo-enter{
+  from{opacity:0;translate:-12px 0}
+  to{opacity:1;translate:0 0}
+ }
+ html.dsv-web-sidebar28 body:not(.nav-open) #app #dsv-header-brand svg{
+  animation:compact-logo-enter .22s .2s backwards;
+ }
+}
+@media(prefers-reduced-motion:reduce){html.dsv-web-sidebar28 #app #compact-menu{transition:none!important}}
 `;
  document.head.append(style);
 
+ const nav=document.getElementById('nav');
+ const rail=document.createElement('div');
+ rail.id='compact-menu';
+ rail.setAttribute('role','navigation');
+ rail.setAttribute('aria-label','Accesos rápidos');
+ const links=document.createElement('div');
+ links.id='compact-links';
+ const tip=document.createElement('div');
+ tip.id='compact-tip';
+ tip.hidden=true;
+ document.getElementById('app').append(rail,tip);
+ function hideTip(){tip.hidden=true}
+ links.addEventListener('scroll',hideTip);
+ document.getElementById('menu-toggle')?.addEventListener('click',hideTip);
+ const paths={
+  hubHome:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  incidencias:'M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h5',
+  hubAnalytics:'M4 3v17h17M9 16v-5m5 5V5m5 11V9',
+  hubPeople:'M3 21v-2a6 6 0 0 1 12 0v2M9 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8M17 8h6m-3-3v6',
+  hubMap:'M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM12 6a3 3 0 1 0 0 6 3 3 0 1 0 0-6',
+  hubTrack:'M4 4h12a4 4 0 0 1 0 8H8a4 4 0 0 0 0 8h12'
+ };
+ function shortcut(source){
+  const b=document.createElement('button');
+  b.type='button';
+  const label=source.getAttribute('aria-label')||source.textContent.trim()||source.title;
+  b.setAttribute('aria-label',label);
+  if(source.matches('.active,[aria-current=page]'))b.setAttribute('aria-current','page');
+  if(source.dataset.cmd==='logout')b.className='exit';
+  const path=paths[source.dataset.view];
+  const icon=source.querySelector('svg');
+  if(icon&&!path)b.append(icon.cloneNode(true));
+  else b.innerHTML='<svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+(path||paths.incidencias)+'"/></svg>';
+  b.onmouseenter=b.onfocus=()=>{
+   tip.textContent=label;
+   tip.style.top=(b.getBoundingClientRect().top+23)+'px';
+   tip.hidden=false;
+  };
+  b.onmouseleave=b.onblur=hideTip;
+  b.onclick=()=>{hideTip();source.click()};
+  return b;
+ }
+ function syncShortcuts(){
+  hideTip();
+  const scroll=links.scrollTop;
+  const actions=[],items=[];
+  let group;
+  for(const source of nav.querySelectorAll('button:not(:disabled)')){
+   if(source.closest('[hidden]')||getComputedStyle(source).display==='none')continue;
+   if(source.closest('.ordered-footer')){
+    actions.push(shortcut(source));
+    continue;
+   }
+   if(!source.dataset.view)continue;
+   const section=source.closest('details');
+   if(items.length&&section!==group)items.push(document.createElement('hr'));
+   group=section;
+   items.push(shortcut(source));
+  }
+  links.replaceChildren(...items);
+  rail.replaceChildren(links,...actions);
+  links.scrollTop=scroll;
+ }
+ if(nav){
+  new MutationObserver(syncShortcuts).observe(nav,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-current','disabled','hidden']});
+  syncShortcuts();
+ }
  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  let pageMotion;
  document.getElementById('nav')?.addEventListener('click',event=>{
