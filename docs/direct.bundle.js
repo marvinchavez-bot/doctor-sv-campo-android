@@ -3084,7 +3084,7 @@ hubApprovals_=function(u,d){hubAdmin_(u);return c.permissionBoards(rows_('Permis
 
 const filterFoldServer=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036F]/g,'').toLowerCase().trim();
 const filterIncidentRowsBefore=hubIncidentRows_;
-hubIncidentRows_=function(u,d){const result=filterIncidentRowsBefore(u,{...d,query:''}),q=filterFoldServer(d.query);if(!q)return result;return result.filter(t=>filterFoldServer([t.ID,t.Empleado,t.Empleado_ID,(rows_('Empleados').find(e=>String(e.Empleado_ID)===String(t.Empleado_ID))||{}).Codigo_Personal,t.Sucursal,t.Motivo].join(' ')).includes(q));};
+hubIncidentRows_=function(u,d){const result=filterIncidentRowsBefore(u,{...d,query:''}),q=filterFoldServer(d.query);if(!q)return result;const codeById=new Map(rows_('Empleados').map(e=>[String(e.Empleado_ID),e.Codigo_Personal]));return result.filter(t=>filterFoldServer([t.ID,t.Empleado,t.Empleado_ID,codeById.get(String(t.Empleado_ID)),t.Sucursal,t.Motivo].join(' ')).includes(q));};
 
 spEnabled_=function(){return false};spPrimeModule_=function(){};spPrimeBoot_=function(){};
 rows_=function(name){return c.rows[name]||[]};
@@ -4027,6 +4027,7 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
   };
   var cache = /* @__PURE__ */ new Map();
   var pending2 = /* @__PURE__ */ new Map();
+  var monitorReadRevision = 0;
   var rawSnapshots = /* @__PURE__ */ new Map();
   var currentToken = "";
   var requestEpoch = 0;
@@ -4066,7 +4067,13 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
       data.p_password = data.p_digest;
       delete data.p_digest;
     }
-    const key = currentToken + "|" + requestEpoch + "|" + action + "|" + JSON.stringify(data), read = readNames.has(action) && (!data.p_accion || !["guardar", "actualizar", "leer", "leerTodas"].includes(data.p_accion));
+    const sharedMonitor = !window.DoctorAPK && !window.DoctorAndroid && action === "interfaz_datos" && data.p_accion === "hubMonitor";
+    const monitorRevision = monitorReadRevision;
+    if (sharedMonitor) {
+      const { page, ...filters } = data.p_datos || {};
+      data.p_datos = Object.fromEntries(Object.entries(filters).sort(([a], [b]) => a.localeCompare(b)));
+    }
+    const key = currentToken + "|" + requestEpoch + "|" + action + "|" + (sharedMonitor ? "monitor:" + monitorRevision + "|" : "") + JSON.stringify(data), read = readNames.has(action) && (!data.p_accion || !["guardar", "actualizar", "leer", "leerTodas"].includes(data.p_accion));
     const old = cache.get(key);
     if (read && old && Date.now() < old.until) return structuredClone(old.data);
     if (read && pending2.has(key)) return pending2.get(key).then(structuredClone);
@@ -4114,11 +4121,20 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
         rawSnapshots.set(data.p_accion, r);
         await hydrate(r, data);
       }
-      if (read) cache.set(key, { data: structuredClone(r), until: Date.now() + (action === "interfaz_datos" && data.p_accion === "boot" ? 1e4 : 3e3) });
+      if (read && (!sharedMonitor || monitorReadRevision === monitorRevision)) {
+        const duration = sharedMonitor ? 3e4 : action === "interfaz_datos" && data.p_accion === "boot" ? 1e4 : 3e3;
+        if (sharedMonitor) {
+          for (const [cachedKey, entry] of cache) if (cachedKey.includes("|monitor:") && Date.now() >= entry.until) cache.delete(cachedKey);
+          const monitorKeys = [...cache.keys()].filter((cachedKey) => cachedKey.includes("|monitor:"));
+          if (monitorKeys.length >= 4) cache.delete(monitorKeys[0]);
+        }
+        cache.set(key, { data: structuredClone(r), until: Date.now() + duration });
+      }
       return r;
     }).finally(() => pending2.delete(key));
     if (read) pending2.set(key, task);
-    return task;
+    // The legacy runtime below may filter or mutate this snapshot. Retain an isolated copy.
+    return sharedMonitor ? task.then(structuredClone) : task;
   }
   function archiveUrl() {
     return CONFIG.archiveUrl || localStorage.getItem("doctorsv.archive.bridge") || "";
@@ -4180,6 +4196,7 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
     const user = d.employeeId || detail?.reportado_por || null;
     const map = { jornadas: "JORNADAS_MARCACIONES", incidencias: "INCIDENCIAS", permisos: "PERMISOS", tracking_rutas_diarias: "RUTAS_GPS" };
     for (const [table, type] of Object.entries(map)) {
+      if (data.p_accion === "hubMonitor" && table !== "incidencias") continue;
       if (!s[table] && !["RUTAS_GPS"].includes(type)) continue;
       if (table === "tracking_rutas_diarias" && !["adminLive", "hubTrack", "trackPoints"].includes(data.p_accion)) continue;
       const r = await hybridAll(type, user, day, d.to || d.end || d.date || day, type === "INCIDENCIAS" && detail ? detail.folio : null);
@@ -4514,6 +4531,9 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
   }, getCatalog: () => catalogs || rawSnapshots.get("boot"), planner: runPlanner, clearCache: () => {
     cache.clear();
     requestEpoch++;
+  }, clearMonitorCache: () => {
+    monitorReadRevision++;
+    for (const key of cache.keys()) if (key.includes("|monitor:")) cache.delete(key);
   }, CONFIG };
 })();
 /*! noble-hashes - MIT License (c) 2022 Paul Miller (paulmillr.com) */

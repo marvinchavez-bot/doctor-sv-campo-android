@@ -441,6 +441,8 @@ hubLoad=async function(quiet=false){
   if(!quiet)$('#hub-status').textContent='';
   const filters={...hubFilters,from:hubFilters.from||state.today.slice(0,8)+'01',to:hubFilters.to||state.today,origin:hubFilters.origin||''};
   hubFilters=filters;
+  const panel=$('#hub-content');
+  if(panel&&!panel.childElementCount)panel.innerHTML=hubFiltersHTML('incidents');
   const x=await api('hubMonitor',filters);
   if(epoch!==hubEpoch||request!==hubRequest||session!==token||view!=='hubAnalytics')return;
   hubData=x;
@@ -1009,6 +1011,7 @@ let uiLiveRetryAt=0,uiLiveFailures=0,uiLiveBusy=false,uiLiveTimer=null,uiLiveLas
 function uiLiveInvalidate(scope){
  if(!uiLiveScopes.has(scope))return;
  if(scope==='ubicacion'&&!['hubMap','hubTrack'].includes(view))return;
+ if(['incidencia','catalogo'].includes(scope))window.DoctorDirect?.clearMonitorCache?.();
  if(typeof readCache!=='undefined')readCache.clear();
  if(typeof readGeneration!=='undefined')readGeneration++;
  if(state)delete state.initialOverview;
