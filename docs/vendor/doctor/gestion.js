@@ -438,10 +438,15 @@ hubLoad=async function(quiet=false){
  hubBusy.set(busyKey,(hubBusy.get(busyKey)||0)+1);
  const epoch=hubEpoch,request=++hubRequest,session=token;
  try{
-  if(!quiet)$('#hub-status').textContent='';
+  const status=$('#hub-status');
+  const panel=$('#hub-content');
+  const foreground=!quiet||!panel?.querySelector('.hub-card');
+  if(foreground&&status){
+   status.setAttribute('aria-busy','true');
+   status.textContent='Consultando analítica…';
+  }
   const filters={...hubFilters,from:hubFilters.from||state.today.slice(0,8)+'01',to:hubFilters.to||state.today,origin:hubFilters.origin||''};
   hubFilters=filters;
-  const panel=$('#hub-content');
   if(panel&&!panel.childElementCount)panel.innerHTML=hubFiltersHTML('incidents');
   const x=await api('hubMonitor',filters);
   if(epoch!==hubEpoch||request!==hubRequest||session!==token||view!=='hubAnalytics')return;
@@ -451,7 +456,11 @@ hubLoad=async function(quiet=false){
   const origin=$('#hub-filter [name=origin]');if(origin){origin.disabled=false;origin.value=filters.origin;}
   $('#hub-status').textContent='Actualizado '+hour(new Date().toISOString());
  }catch(error){if(epoch===hubEpoch&&request===hubRequest&&$('#hub-status'))$('#hub-status').textContent=error.message;}
- finally{const count=(hubBusy.get(busyKey)||1)-1;if(count)hubBusy.set(busyKey,count);else hubBusy.delete(busyKey);}
+ finally{
+  if(epoch===hubEpoch&&request===hubRequest)$('#hub-status')?.removeAttribute('aria-busy');
+  const count=(hubBusy.get(busyKey)||1)-1;
+  if(count)hubBusy.set(busyKey,count);else hubBusy.delete(busyKey);
+ }
 };
 
 
@@ -3409,18 +3418,19 @@ html.dsv-web-sidebar28 .dsv-loading-logo small{font-size:14px;color:var(--web-te
  loadLabel.textContent='Cargando datos…';
  const supportsLoadPopover=typeof loadLogo.showPopover==='function';
  if(supportsLoadPopover)loadLogo.setAttribute('popover','manual');
- let loadTimer;
- let loadView={name:view,pending:0};
+ let loadTimer,analyticsOverlayTimer;
+ let loadView={name:view,pending:0,analyticsOverlayExpired:false};
  function hideLoadLogo(){
   clearTimeout(loadTimer);
-  loadTimer=undefined;
+  clearTimeout(analyticsOverlayTimer);
+  loadTimer=analyticsOverlayTimer=undefined;
   if(supportsLoadPopover&&loadLogo.matches(':popover-open'))loadLogo.hidePopover();
   loadLogo.hidden=true;
  }
  function currentLoadView(){
   if(loadView.name!==view){
    hideLoadLogo();
-   loadView={name:view,pending:0};
+   loadView={name:view,pending:0,analyticsOverlayExpired:false};
   }
   return loadView;
  }
@@ -3448,7 +3458,16 @@ html.dsv-web-sidebar28 .dsv-loading-logo small{font-size:14px;color:var(--web-te
  }
  function dataPending(){
   const screen=currentLoadView();
-  return state?.user&&(screen.pending>0||hasLoadingMessage(dialog?.open?modalBody:content));
+  if(!state?.user)return false;
+  // Reports own their load state; unrelated requests must not cover finished charts.
+  if(!dialog?.open&&['hubAnalytics','analiticaPermisosWeb'].includes(view)){
+   const pending=view==='hubAnalytics'?
+    content?.querySelector('#hub-status')?.getAttribute('aria-busy')==='true':
+    /^Consultando (permisos|solicitudes)\b/i.test(content?.querySelector('#pa-status')?.textContent.trim()||'');
+   if(!pending)screen.analyticsOverlayExpired=false;
+   return pending&&!screen.analyticsOverlayExpired;
+  }
+  return screen.pending>0||hasLoadingMessage(dialog?.open?modalBody:content);
  }
  function attachLoadLogo(){
   const host=dialog?.open?dialog:document.body;
@@ -3471,6 +3490,15 @@ html.dsv-web-sidebar28 .dsv-loading-logo small{font-size:14px;color:var(--web-te
    loadLogo.replaceChildren(icon,loadLabel);
    loadLogo.hidden=false;
    attachLoadLogo();
+   if(!dialog?.open&&['hubAnalytics','analiticaPermisosWeb'].includes(view)){
+    // A long query remains visible inline without masking the whole report.
+    const screen=loadView;
+    analyticsOverlayTimer=setTimeout(()=>{
+     if(screen!==loadView)return;
+     screen.analyticsOverlayExpired=true;
+     updateLoadLogo();
+    },5000);
+   }
   },380);
  }
  // Cada promesa termina en la misma pantalla en la que empezó.
@@ -3490,7 +3518,7 @@ html.dsv-web-sidebar28 .dsv-loading-logo small{font-size:14px;color:var(--web-te
  const taskBeforeLoadLogo=task;
  task=function(...args){return trackScreenLoad(()=>taskBeforeLoadLogo.apply(this,args));};
  const loadChanges=new MutationObserver(updateLoadLogo);
- for(const target of [content,modalBody])if(target)loadChanges.observe(target,{childList:true,subtree:true,characterData:true});
+ for(const target of [content,modalBody])if(target)loadChanges.observe(target,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-busy']});
 }
 
 // Dibuja únicamente coordenadas recibidas; no ajusta puntos a calles ni inventa trayectos.
