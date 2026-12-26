@@ -3032,6 +3032,32 @@ html.doctor-pearl.dsv-brand.dsv-web-sidebar28 body #app #sidebar{max-height:100d
  html.doctor-pearl.dsv-brand.dsv-web-sidebar28 body #app #sidebar,html.doctor-pearl.dsv-brand.dsv-web-sidebar28 body.nav-open #app #sidebar{width:min(288px,calc(100vw - 48px))!important;max-width:calc(100vw - 48px)!important}
  html.doctor-pearl.dsv-brand.dsv-web-sidebar28 body.nav-open #app>#menu-toggle{left:calc(min(288px,calc(100vw - 48px)) - 50px)!important;color:#fff!important}
 }
+html.doctor-pearl.dsv-brand.dsv-web-sidebar28 body #app .main{margin-left:0!important;width:100%!important;min-width:0!important;padding-top:76px!important}
+html.doctor-pearl.dsv-brand.dsv-web-sidebar28 body #app .main .topbar{position:fixed!important;inset:0 0 auto 0!important;left:0!important;right:0!important;width:100%!important;height:76px!important;min-height:76px!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:16px!important;padding:7px 18px 7px 82px!important;background:#0b3f94!important;background-image:none!important;color:#fff!important;border:0!important;box-shadow:0 4px 18px #082d6b22!important;z-index:120!important}
+html.doctor-pearl.dsv-brand.dsv-web-sidebar28 #app .main .topbar #dsv-header-brand{position:static!important;inset:auto!important;transform:none!important;display:flex!important;align-items:center!important;flex:0 1 180px!important;width:180px!important;height:60px!important;margin:0!important;line-height:0!important;opacity:1!important}
+html.doctor-pearl.dsv-brand.dsv-web-sidebar28 #app .main .topbar #dsv-header-brand svg{display:block!important;width:min(100%,174px)!important;height:58px!important;max-width:100%!important;opacity:1!important;filter:drop-shadow(0 1px 2px #001a49)!important}
+html.doctor-pearl.dsv-brand.dsv-web-sidebar28 #app .main .topbar :is(.desktop-title,.muted,#connection,#userrole,#username,.user-name){color:#e5f0ff!important}
+html.doctor-pearl.dsv-brand.dsv-web-sidebar28 #app .main .topbar .dsv-top-context{flex:1 1 auto!important;min-width:0!important}
+html.doctor-pearl.dsv-brand.dsv-web-sidebar28 #app .main .topbar .dsv-top-actions{display:flex!important;align-items:center!important;margin-left:auto!important;gap:10px!important;flex-wrap:nowrap!important}
+html.doctor-pearl.dsv-brand.dsv-web-sidebar28 #app .main .topbar #avatar{background:#ffffff20!important;color:#fff!important;border:1px solid #ffffff3d!important}
+html.doctor-pearl.dsv-brand.dsv-web-sidebar28 body #app>#menu-toggle,html.doctor-pearl.dsv-brand.dsv-web-sidebar28 body.nav-open #app>#menu-toggle{position:fixed!important;top:13px!important;left:14px!important;right:auto!important;z-index:130!important;display:grid!important;place-items:center!important;width:48px!important;min-width:48px!important;height:48px!important;min-height:48px!important;padding:0!important;border:1px solid #ffffff40!important;border-radius:13px!important;background:#fff!important;color:#0b3f94!important;box-shadow:0 3px 12px #001a4933!important}
+html.doctor-pearl.dsv-brand.dsv-web-sidebar28 body #app>#menu-toggle .doctor-menu-label{display:none!important}
+html.doctor-pearl.dsv-brand.dsv-web-sidebar28 body #app #sidebar{position:fixed!important;top:76px!important;bottom:0!important;left:0!important;width:min(320px,calc(100vw - 48px))!important;max-width:calc(100vw - 48px)!important;height:calc(100dvh - 76px)!important;max-height:calc(100dvh - 76px)!important;transform:translateX(-105%)!important;visibility:hidden!important;overflow:hidden!important;border:0!important;border-radius:0 16px 0 0!important;background:#f7faff!important;background-image:none!important;box-shadow:10px 0 28px #102f581e!important;z-index:110!important}
+html.doctor-pearl.dsv-brand.dsv-web-sidebar28 body.nav-open #app #sidebar{transform:translateX(0)!important;visibility:visible!important}
+html.doctor-pearl.dsv-brand.dsv-web-sidebar28 body #app #sidebar :is(#dsv-sidebar-brand,.logo,.brand,.doctor-rail-brand){display:none!important}
+html.doctor-pearl.dsv-brand.dsv-web-sidebar28 body #app #sidebar #nav{display:flex!important;flex:1 1 auto!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;padding:8px 10px 20px!important;background:transparent!important}
+html.doctor-pearl.dsv-brand.dsv-web-sidebar28 body #app #menu-shade{position:fixed!important;inset:76px 0 0!important;z-index:100!important}
+@media(max-width:700px){
+ html.doctor-pearl.dsv-brand.dsv-web-sidebar28 body #app .main{padding-top:70px!important}
+ html.doctor-pearl.dsv-brand.dsv-web-sidebar28 body #app .main .topbar{height:70px!important;min-height:70px!important;padding:6px 10px 6px 70px!important;gap:8px!important}
+ html.doctor-pearl.dsv-brand.dsv-web-sidebar28 #app .main .topbar #dsv-header-brand{flex:0 1 150px!important;width:150px!important;height:54px!important}
+ html.doctor-pearl.dsv-brand.dsv-web-sidebar28 #app .main .topbar #dsv-header-brand svg{width:min(100%,150px)!important;height:52px!important}
+ html.doctor-pearl.dsv-brand.dsv-web-sidebar28 body #app>#menu-toggle,html.doctor-pearl.dsv-brand.dsv-web-sidebar28 body.nav-open #app>#menu-toggle{top:11px!important;left:10px!important;width:46px!important;min-width:46px!important;height:46px!important;min-height:46px!important}
+ html.doctor-pearl.dsv-brand.dsv-web-sidebar28 body #app #sidebar{top:70px!important;height:calc(100dvh - 70px)!important;max-height:calc(100dvh - 70px)!important;width:min(310px,calc(100vw - 40px))!important;max-width:calc(100vw - 40px)!important}
+ html.doctor-pearl.dsv-brand.dsv-web-sidebar28 body #app #menu-shade{inset:70px 0 0!important}
+ html.doctor-pearl.dsv-brand.dsv-web-sidebar28 #app .main .topbar .dsv-top-context,html.doctor-pearl.dsv-brand.dsv-web-sidebar28 #app .main .topbar .dsv-user-details,html.doctor-pearl.dsv-brand.dsv-web-sidebar28 #app .main .topbar #avatar{display:none!important}
+ html.doctor-pearl.dsv-brand.dsv-web-sidebar28 #app .main .topbar .dsv-top-actions{margin-left:auto!important;gap:4px!important}
+}
 `;
  document.head.append(style);
 }
