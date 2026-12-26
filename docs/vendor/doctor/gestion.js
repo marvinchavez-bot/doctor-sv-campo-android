@@ -3054,7 +3054,7 @@ html.doctor-pearl.dsv-brand.dsv-web-sidebar28:is(.theme-dark,.dsv-dark,:has(body
 html.dsv-web-sidebar28 body {
  --web-bar:#0b3f94; --web-side:#f4f7fc; --web-panel:#fff; --web-text:#183252;
  --web-muted:#506583; --web-line:#dce4ef; --web-exit:#a3233c; --web-exit-bg:#fff0f2;
- --web-slide:260ms cubic-bezier(.22,.72,.25,1); --web-offset:0px; --web-toggle:14px; --web-logo:75px;
+ --web-slide:260ms cubic-bezier(.22,.72,.25,1); --web-offset:0px; --web-toggle:178px; --web-logo:18px;
 }
 html.dsv-web-sidebar28:is(.theme-dark,.dsv-dark) body,html.dsv-web-sidebar28 body.hub-dark {
  --web-bar:#000; --web-side:#06080c; --web-panel:#10141b; --web-text:#edf2fa;
@@ -3121,8 +3121,57 @@ html.dsv-web-sidebar28 #app#app #sidebar #nav .ordered-footer button{
 html.dsv-web-sidebar28 #app#app #sidebar #nav .ordered-footer button[data-cmd=logout]{background:var(--web-exit-bg)!important;color:var(--web-exit)!important}
 @media(max-height:480px){html.dsv-web-sidebar28 #app#app #sidebar #nav .ordered-footer{position:static!important}}
 @media(max-width:700px){html.dsv-web-sidebar28 #app#app #menu-toggle{top:12px!important}}
+@media(prefers-reduced-motion:no-preference){
+ html.dsv-web-sidebar28 #app #menu-toggle svg{
+  transition:transform 260ms cubic-bezier(.22,.72,.25,1);
+ }
+ html.dsv-web-sidebar28 body.nav-open #app #menu-toggle svg{transform:rotate(180deg)}
+ html.dsv-web-sidebar28 #app #sidebar #nav :is(summary,button){
+  transition:background-color .18s,color .18s,box-shadow .18s!important;
+ }
+ html.dsv-web-sidebar28 #app #sidebar #nav button>svg{
+  transition:transform .2s ease-out;
+ }
+ @media(hover:hover){
+  html.dsv-web-sidebar28 #app #sidebar #nav button:hover>svg{transform:translateX(3px)}
+ }
+ @supports selector(details::details-content) and (interpolate-size:allow-keywords){
+  html.dsv-web-sidebar28 #sidebar #nav details.ordered-module::details-content{
+   interpolate-size:allow-keywords;
+   block-size:0;
+   overflow:clip;
+   opacity:0;
+   transition:block-size var(--web-slide),opacity .18s ease,content-visibility .26s allow-discrete;
+  }
+  html.dsv-web-sidebar28 #sidebar #nav details.ordered-module[open]::details-content{
+   block-size:auto;
+   opacity:1;
+  }
+ }
+}
+@media(max-width:360px){
+ html.dsv-web-sidebar28 body{--web-logo:8px;--web-toggle:145px}
+ html.dsv-web-sidebar28 #app#app .main .topbar #dsv-header-brand{width:124px!important}
+}
 `;
  document.head.append(style);
+
+ const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+ let pageMotion;
+ document.getElementById('nav')?.addEventListener('click',event=>{
+  const item=event.target.closest('[data-view]');
+  if(!item || reducedMotion.matches)return;
+  const previous=view;
+  requestAnimationFrame(()=>{
+   const page=document.getElementById('content');
+   if(!page || previous===view || reducedMotion.matches)return;
+   pageMotion?.cancel();
+   pageMotion=page.animate([
+    {opacity:.58,transform:'translateY(7px)'},
+    {opacity:1,transform:'translateY(0)'}
+   ],{duration:240,easing:'cubic-bezier(.22,.72,.25,1)'});
+  });
+ },true);
 }
 
 // Dibuja únicamente coordenadas recibidas; no ajusta puntos a calles ni inventa trayectos.
