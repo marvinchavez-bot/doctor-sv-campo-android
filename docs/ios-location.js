@@ -27,6 +27,7 @@
   const notice = panel.querySelector("p");
   const button = panel.querySelector("button");
   const framed = window.top !== window.self;
+  if (framed) window.DoctorIOSDirectRequired = true;
   const stateText = "Activa Ubicación precisa. Para registrar el recorrido, mantén Safari abierto y la pantalla encendida.";
   let lastContext;
 
@@ -51,11 +52,17 @@
     panel.hidden = !place;
     if (!place) return;
     const host = place === "field" ? content : login.querySelector(".dsv-login-fields,.login-box") || login;
-    if (panel.parentElement !== host) host.prepend(panel);
+    const tracking = place === "field" && view === "tracking" ? content.querySelector(".visitor-tracking") : null;
+    if (tracking) {
+      const status = tracking.querySelector("#tracking-status");
+      if (panel.parentElement !== tracking) {
+        if (status) status.after(panel); else tracking.prepend(panel);
+      }
+    } else if (panel.parentElement !== host) host.prepend(panel);
     const context = place === "field" ? token : "login";
     if (context === lastContext) return;
     lastContext = context;
-    notice.textContent = framed ? "Abre el enlace directo para que Safari pueda pedirte acceso al GPS." : stateText;
+    notice.textContent = framed ? "Estás dentro de Apps Script. Abre Doctor SV en una pestaña directa de Safari para activar el GPS, iniciar Tracking o marcar Jornada." : stateText;
     button.textContent = place === "field" ? "Comprobar ubicación" : "Permitir ubicación";
   }
 
