@@ -3341,7 +3341,7 @@ html.dsv-web-sidebar28 .dsv-loading-logo small{font-size:14px;color:var(--web-te
  function recentActivation(){
   return activation&&performance.now()-activation.time<1200?activation:null;
  }
- function reveal(element,{duration=540,point=recentActivation(),close}={}){
+ function reveal(element,{duration=540,point=recentActivation(),close,horizontal=false}={}){
   if(!element)return;
   stopReveal(element);
   if(reduceMotion.matches||!CSS.supports('mask-image','linear-gradient(black,transparent)')){close?.();return;}
@@ -3352,11 +3352,19 @@ html.dsv-web-sidebar28 .dsv-loading-logo small{font-size:14px;color:var(--web-te
    const progress=Math.min(1,(now-start)/duration);
    if(progress===1||reduceMotion.matches){finish();return;}
    const rect=element.getBoundingClientRect();
+   const phase=close?1-progress:progress;
+   const extent=1-Math.pow(1-phase,2.5);
+   if(horizontal){
+    const fade=Math.min(95,rect.width*.25);
+    const edge=(rect.width+fade)*extent;
+    element.style.maskImage='linear-gradient(to right,#000 '+Math.max(0,edge-fade)+'px, transparent '+Math.max(1,edge)+'px)';
+    reveals.set(element,requestAnimationFrame(frame));
+    return;
+   }
    const x=point?point.x-rect.left:rect.width/2;
    const y=point?point.y-rect.top:0;
    const distance=Math.hypot(Math.max(Math.abs(x),Math.abs(rect.width-x)),Math.max(Math.abs(y),Math.abs(rect.height-y)));
-   const phase=close?1-progress:progress;
-   const radius=(distance+100)*(1-Math.pow(1-phase,2.5));
+   const radius=(distance+100)*extent;
    element.style.maskImage='radial-gradient(circle at '+x+'px '+y+'px, #000 '+Math.max(0,radius-95)+'px, transparent '+Math.max(1,radius)+'px)';
    reveals.set(element,requestAnimationFrame(frame));
   }
@@ -3373,14 +3381,13 @@ html.dsv-web-sidebar28 .dsv-loading-logo small{font-size:14px;color:var(--web-te
   return result;
  };
  const modalDuration=1050;
- let modalOrigin;
  let modalClosing=false;
  if(dialog){
   const nativeClose=dialog.close.bind(dialog);
   dialog.close=function(...args){
    if(!dialog.open||modalClosing)return;
    modalClosing=true;
-   reveal(dialog,{duration:modalDuration,point:modalOrigin,close:()=>{
+   reveal(dialog,{duration:modalDuration,horizontal:true,close:()=>{
     modalClosing=false;
     nativeClose(...args);
     updateLoadLogo();
@@ -3398,8 +3405,7 @@ html.dsv-web-sidebar28 .dsv-loading-logo small{font-size:14px;color:var(--web-te
   const result=showModalBeforeReveal.apply(this,args);
   if(opening&&dialog?.open){
    modalClosing=false;
-   modalOrigin=recentActivation();
-   reveal(dialog,{duration:modalDuration,point:modalOrigin});
+   reveal(dialog,{duration:modalDuration,horizontal:true});
   }
   updateLoadLogo();
   return result;
