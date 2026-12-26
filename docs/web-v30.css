@@ -5,3 +5,12 @@
 .choices a[data-v30-external-link]:focus-visible,.choices a[data-field30-link]:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 /* Tablero de incidencias nuevas */
 .inc-new table :is(th,td):nth-child(3){display:none}.inc-new table :is(th,td){padding:8px 10px;vertical-align:middle}.inc-new .incident-quick-actions{display:flex;gap:5px;flex-wrap:wrap}.inc-new .incident-quick-actions button{padding:6px 9px;font-size:12px}.inc-new{min-width:0;overflow:auto}
+
+/* Las acciones y el estado se integran en el detalle oscuro de la incidencia. */
+:is(html.theme-dark,html.dsv-dark,html[data-theme=dark],body.hub-dark) #modal .v30-incident #v30-incident-form .v30-actions{
+ background:transparent!important;
+}
+:is(html.theme-dark,html.dsv-dark,html[data-theme=dark],body.hub-dark) #modal .v30-incident .v30-badge{
+ background:#1d3452!important;
+ color:#e6f0ff!important;
+}
