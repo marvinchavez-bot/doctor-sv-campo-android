@@ -3242,11 +3242,14 @@ html.dsv-web-sidebar28 #app #compact-menu svg{width:22px!important;height:22px!i
    tip.hidden=false;
   };
   b.onmouseleave=b.onblur=hideTip;
-  b.onclick=()=>{hideTip();source.click()};
+  // Usar el mismo enrutador de eventos que el menú expandido.
+  Object.assign(b.dataset,source.dataset);
+  if(b.dataset.view && !b.dataset.cmd && !b.dataset.hub)b.dataset.cmd='nav';
+  b.addEventListener('click',hideTip);
   return b;
  }
+ let lastMenuState;
  function syncShortcuts(){
-  hideTip();
   const scroll=links.scrollTop;
   const actions=[],items=[];
   let group;
@@ -3262,6 +3265,13 @@ html.dsv-web-sidebar28 #app #compact-menu svg{width:22px!important;height:22px!i
    group=section;
    items.push(shortcut(source));
   }
+  // Conservar el botón bajo el puntero durante actualizaciones del tablero.
+  const nextState=JSON.stringify([...items,...actions].map(b=>[
+   b.dataset,b.getAttribute('aria-label'),b.getAttribute('aria-current')
+  ]));
+  if(nextState===lastMenuState)return;
+  lastMenuState=nextState;
+  hideTip();
   links.replaceChildren(...items);
   rail.replaceChildren(links,...actions);
   links.scrollTop=scroll;
@@ -3272,7 +3282,7 @@ html.dsv-web-sidebar28 #app #compact-menu svg{width:22px!important;height:22px!i
  }
  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  let pageMotion;
- document.getElementById('nav')?.addEventListener('click',event=>{
+ for(const menu of [nav,rail])menu?.addEventListener('click',event=>{
   const item=event.target.closest('[data-view]');
   if(!item || reducedMotion.matches)return;
   const previous=view;
