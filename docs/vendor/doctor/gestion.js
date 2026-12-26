@@ -3201,15 +3201,28 @@ html.dsv-web-sidebar28 #app #compact-menu svg{width:22px!important;height:22px!i
 }
 @media(prefers-reduced-motion:reduce){html.dsv-web-sidebar28 #app #compact-menu{transition:none!important}}
 
-html.dsv-web-sidebar28 .dsv-loading-logo{position:fixed;z-index:145;top:90px;right:24px;width:min(160px,36vw);padding:5px;
- background:var(--web-side);border-radius:10px;pointer-events:none;line-height:0;}
-html.dsv-web-sidebar28 dialog .dsv-loading-logo{position:absolute;top:58px;right:18px}
+html.dsv-web-sidebar28 .dsv-loading-logo{
+ position:fixed;inset:0;z-index:1500;width:auto;height:auto;max-width:none;max-height:none;
+ margin:0;padding:0;border:0;display:grid;place-items:center;align-content:center;gap:15px;
+ color:var(--web-text);background:radial-gradient(ellipse at center,#fafcffed,#e5edf185 75%);
+ backdrop-filter:blur(8px);pointer-events:none;text-align:center;
+}
+html.dsv-web-sidebar28:is(.theme-dark,.dsv-dark) .dsv-loading-logo,
+html.dsv-web-sidebar28 body.hub-dark .dsv-loading-logo{background:radial-gradient(ellipse at center,#0b121dec,#070a10a0 76%)}
 html.dsv-web-sidebar28 .dsv-loading-logo[hidden]{display:none!important}
-html.dsv-web-sidebar28 .dsv-loading-logo svg{display:block;width:100%;height:auto;filter:drop-shadow(0 1px 2px #16325266)}
+html.dsv-web-sidebar28 .dsv-loading-logo svg{display:block;width:min(250px,66vw);height:auto;filter:drop-shadow(0 1px 2px #16325266)}
+html.dsv-web-sidebar28 .dsv-loading-logo small{font-size:14px;color:var(--web-text)}
 @media(prefers-reduced-motion:no-preference){
+ html.dsv-web-sidebar28 .dsv-loading-logo{animation:dsv-loading-veil .24s ease both}
  html.dsv-web-sidebar28 .dsv-loading-logo svg{mask-image:linear-gradient(to right,#000 46%,transparent 52%);
-  mask-size:230% 100%;mask-repeat:no-repeat;animation:dsv-clean-logo 3.2s linear both}
- @keyframes dsv-clean-logo{from{mask-position:100% 0}to{mask-position:0 0}}
+  mask-size:230% 100%;mask-repeat:no-repeat;animation:dsv-clean-logo 4.3s linear infinite}
+ html.dsv-web-sidebar28 #modal[open]{animation:none!important}
+ @keyframes dsv-loading-veil{from{opacity:0}to{opacity:1}}
+ @keyframes dsv-clean-logo{
+  0%{mask-position:100% 0;opacity:1}
+  75%,90%{mask-position:0 0;opacity:1}
+  100%{mask-position:0 0;opacity:0}
+ }
 }
 `;
  document.head.append(style);
@@ -3297,6 +3310,7 @@ html.dsv-web-sidebar28 .dsv-loading-logo svg{display:block;width:100%;height:aut
  const content=document.getElementById('content');
  const modalBody=document.getElementById('modal-body');
  const reveals=new WeakMap();
+ const revealDeadlines=new WeakMap();
  let activation;
  document.addEventListener('click',event=>{
   if(!event.isTrusted)return;
@@ -3308,26 +3322,33 @@ html.dsv-web-sidebar28 .dsv-loading-logo svg{display:block;width:100%;height:aut
  function stopReveal(element){
   cancelAnimationFrame(reveals.get(element));
   reveals.delete(element);
+  clearTimeout(revealDeadlines.get(element));
+  revealDeadlines.delete(element);
   element.style.removeProperty('mask-image');
  }
- function reveal(element){
+ function recentActivation(){
+  return activation&&performance.now()-activation.time<1200?activation:null;
+ }
+ function reveal(element,{duration=540,point=recentActivation(),close}={}){
   if(!element)return;
   stopReveal(element);
-  if(reduceMotion.matches||!CSS.supports('mask-image','linear-gradient(black,transparent)'))return;
-  const point=activation&&performance.now()-activation.time<1200?activation:null;
+  if(reduceMotion.matches||!CSS.supports('mask-image','linear-gradient(black,transparent)')){close?.();return;}
   const start=performance.now();
+  const finish=()=>{stopReveal(element);close?.();};
+  if(close)revealDeadlines.set(element,setTimeout(finish,duration+40));
   function frame(now){
-   const progress=Math.min(1,(now-start)/540);
-   if(progress===1||reduceMotion.matches){stopReveal(element);return;}
+   const progress=Math.min(1,(now-start)/duration);
+   if(progress===1||reduceMotion.matches){finish();return;}
    const rect=element.getBoundingClientRect();
    const x=point?point.x-rect.left:rect.width/2;
    const y=point?point.y-rect.top:0;
    const distance=Math.hypot(Math.max(Math.abs(x),Math.abs(rect.width-x)),Math.max(Math.abs(y),Math.abs(rect.height-y)));
-   const radius=(distance+100)*(1-Math.pow(1-progress,2.5));
+   const phase=close?1-progress:progress;
+   const radius=(distance+100)*(1-Math.pow(1-phase,2.5));
    element.style.maskImage='radial-gradient(circle at '+x+'px '+y+'px, #000 '+Math.max(0,radius-95)+'px, transparent '+Math.max(1,radius)+'px)';
    reveals.set(element,requestAnimationFrame(frame));
   }
-  element.style.maskImage='linear-gradient(transparent,transparent)';
+  if(!close)element.style.maskImage='linear-gradient(transparent,transparent)';
   reveals.set(element,requestAnimationFrame(frame));
  }
  const setMenuBeforeReveal=setMenu;
@@ -3339,14 +3360,38 @@ html.dsv-web-sidebar28 .dsv-loading-logo svg{display:block;width:100%;height:aut
   else if(!open&&wasOpen&&sidebar)stopReveal(sidebar);
   return result;
  };
+ const modalDuration=1050;
+ let modalOrigin;
+ let modalClosing=false;
+ if(dialog){
+  const nativeClose=dialog.close.bind(dialog);
+  dialog.close=function(...args){
+   if(!dialog.open||modalClosing)return;
+   modalClosing=true;
+   reveal(dialog,{duration:modalDuration,point:modalOrigin,close:()=>{
+    modalClosing=false;
+    nativeClose(...args);
+    updateLoadLogo();
+   }});
+  };
+  dialog.addEventListener('cancel',event=>{
+   event.preventDefault();
+   if(!busy)dialog.close();
+  });
+  dialog.addEventListener('close',()=>{if(!dialog.open){stopReveal(dialog);updateLoadLogo();}});
+ }
  const showModalBeforeReveal=showModal;
  showModal=function(...args){
-  const wasOpen=dialog?.open;
+  const opening=!dialog?.open||modalClosing;
   const result=showModalBeforeReveal.apply(this,args);
-  if(!wasOpen&&dialog?.open)reveal(dialog);
+  if(opening&&dialog?.open){
+   modalClosing=false;
+   modalOrigin=recentActivation();
+   reveal(dialog,{duration:modalDuration,point:modalOrigin});
+  }
+  updateLoadLogo();
   return result;
  };
- dialog?.addEventListener('close',()=>{stopReveal(dialog);updateLoadLogo();});
  for(const menu of [nav,rail])menu?.addEventListener('click',event=>{
   if(!event.target.closest('[data-view]')||reduceMotion.matches)return;
   const previous=view;
@@ -3357,7 +3402,10 @@ html.dsv-web-sidebar28 .dsv-loading-logo svg{display:block;width:100%;height:aut
  loadLogo.className='dsv-loading-logo';
  loadLogo.hidden=true;
  loadLogo.setAttribute('role','status');
- loadLogo.setAttribute('aria-label','Cargando datos');
+ const loadLabel=document.createElement('small');
+ loadLabel.textContent='Cargando datos…';
+ const supportsLoadPopover=typeof loadLogo.showPopover==='function';
+ if(supportsLoadPopover)loadLogo.setAttribute('popover','manual');
  let loadTimer;
  function hasLoadingMessage(container){
   return [...(container?.querySelectorAll('[role=status]')||[])].some(node=>
@@ -3380,21 +3428,36 @@ html.dsv-web-sidebar28 .dsv-loading-logo svg{display:block;width:100%;height:aut
   }
   return icon;
  }
+ function dataPending(){
+  return state?.user&&(pendingCalls>0||hasLoadingMessage(dialog?.open?modalBody:content));
+ }
+ function attachLoadLogo(){
+  const host=dialog?.open?dialog:document.body;
+  if(loadLogo.parentElement!==host){
+   if(supportsLoadPopover&&loadLogo.matches(':popover-open'))loadLogo.hidePopover();
+   host.append(loadLogo);
+  }
+  if(supportsLoadPopover&&!loadLogo.matches(':popover-open'))loadLogo.showPopover();
+ }
  function updateLoadLogo(){
-  const active=state?.user&&(pendingCalls>0||hasLoadingMessage(dialog?.open?modalBody:content));
+  const active=dataPending();
   if(!active){
-   clearTimeout(loadTimer);loadTimer=undefined;loadLogo.hidden=true;
+   clearTimeout(loadTimer);
+   loadTimer=undefined;
+   if(supportsLoadPopover&&loadLogo.matches(':popover-open'))loadLogo.hidePopover();
+   loadLogo.hidden=true;
    return;
   }
-  const host=dialog?.open?dialog:document.body;
-  if(loadLogo.parentElement!==host)host.append(loadLogo);
-  if(loadTimer!==undefined||!loadLogo.hidden)return;
+  if(!loadLogo.hidden){attachLoadLogo();return;}
+  if(loadTimer!==undefined)return;
   loadTimer=setTimeout(()=>{
    loadTimer=undefined;
-   const icon=loadLogo.firstElementChild||makeLoadLogo();
+   if(!dataPending())return;
+   const icon=loadLogo.querySelector('svg')||makeLoadLogo();
    if(!icon)return;
-   loadLogo.replaceChildren(icon);
+   loadLogo.replaceChildren(icon,loadLabel);
    loadLogo.hidden=false;
+   attachLoadLogo();
   },380);
  }
  const loadingBeforeLogo=loading;
