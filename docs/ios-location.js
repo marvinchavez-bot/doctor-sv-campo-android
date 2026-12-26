@@ -5,6 +5,7 @@
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   if (!ios && !linkMode) return;
+  document.documentElement.classList.add("dsv-ios-location");
 
   const direct = "https://marvinchavez-bot.github.io/doctor-sv-campo-android/?ios=1";
   const login = document.getElementById("login");
@@ -36,8 +37,9 @@
   if (framed) {
     const link = document.createElement("a");
     link.href = direct;
-    link.target = "_top";
-    link.textContent = "Abrir enlace directo en Safari";
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = "Abrir Doctor SV y permitir ubicación";
     button.replaceWith(link);
   }
 
