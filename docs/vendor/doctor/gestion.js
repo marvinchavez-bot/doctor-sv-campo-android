@@ -3050,6 +3050,77 @@ html.doctor-pearl.dsv-brand.dsv-web-sidebar28:is(.theme-dark,.dsv-dark,:has(body
  html.doctor-pearl.dsv-brand.dsv-web-sidebar28 #app .main .topbar .dsv-top-context,html.doctor-pearl.dsv-brand.dsv-web-sidebar28 #app .main .topbar .dsv-user-details,html.doctor-pearl.dsv-brand.dsv-web-sidebar28 #app .main .topbar #avatar{display:none!important}
  html.doctor-pearl.dsv-brand.dsv-web-sidebar28 #app .main .topbar .dsv-top-actions{margin-left:auto!important;gap:4px!important}
 }
+
+html.dsv-web-sidebar28 body {
+ --web-bar:#0b3f94; --web-side:#f4f7fc; --web-panel:#fff; --web-text:#183252;
+ --web-muted:#506583; --web-line:#dce4ef; --web-exit:#a3233c; --web-exit-bg:#fff0f2;
+ --web-slide:260ms cubic-bezier(.22,.72,.25,1); --web-offset:0px; --web-toggle:14px; --web-logo:75px;
+}
+html.dsv-web-sidebar28:is(.theme-dark,.dsv-dark) body,html.dsv-web-sidebar28 body.hub-dark {
+ --web-bar:#000; --web-side:#06080c; --web-panel:#10141b; --web-text:#edf2fa;
+ --web-muted:#acbad0; --web-line:#29323f; --web-exit:#ffa7b7; --web-exit-bg:#28151c;
+}
+@media(min-width:901px){
+ html.dsv-web-sidebar28 body.nav-open {--web-offset:300px;--web-toggle:320px;--web-logo:79px}
+}
+@media(prefers-reduced-motion:reduce){html.dsv-web-sidebar28 body{--web-slide:0s}}
+html.dsv-web-sidebar28 #app#app .main {
+ margin-left:var(--web-offset)!important;width:calc(100% - var(--web-offset))!important;
+ transition:margin-left var(--web-slide),width var(--web-slide)!important;
+}
+html.dsv-web-sidebar28 #app#app .main .topbar {
+ background:var(--web-bar)!important;left:0!important;width:100%!important;
+ padding-left:calc(var(--web-offset) + 76px)!important;border:0!important;box-shadow:none!important;
+ transition:padding-left var(--web-slide)!important;
+}
+html.dsv-web-sidebar28 #app#app .main .topbar #dsv-header-brand {
+ display:flex!important;position:absolute!important;left:var(--web-logo)!important;top:50%!important;
+ transform:translateY(-50%)!important;width:142px!important;height:100%!important;
+ visibility:visible!important;transition:left var(--web-slide)!important;
+}
+html.dsv-web-sidebar28 #app#app .main .topbar #dsv-header-brand svg{width:100%!important;height:94%!important;max-height:70px!important}
+html.dsv-web-sidebar28 #app#app .topbar :is(.mobile-logo,.dsv-top-context){display:none!important}
+html.dsv-web-sidebar28 #app#app #menu-toggle{
+ left:var(--web-toggle)!important;top:15px!important;width:46px!important;height:46px!important;
+ color:white!important;background:#ffffff12!important;border:1px solid #ffffff52!important;box-shadow:none!important;
+ transition:left var(--web-slide),background .18s!important;
+}
+html.dsv-web-sidebar28 #app#app #menu-toggle:hover{background:#ffffff29!important}
+html.dsv-web-sidebar28 #app#app #menu-toggle svg{color:white!important;stroke:currentColor!important}
+html.dsv-web-sidebar28 #app#app #sidebar {
+ width:min(300px,calc(100vw - 32px))!important;background:var(--web-side)!important;
+ border-radius:0!important;box-shadow:none!important;padding:0!important;border-right:1px solid var(--web-line)!important;
+ transition:transform var(--web-slide),visibility var(--web-slide)!important;
+}
+html.dsv-web-sidebar28 #app#app #sidebar #dsv-side-account{
+ display:flex!important;flex:none!important;margin:0!important;padding:12px 18px!important;border-radius:0!important;
+ background:var(--web-panel)!important;border:0!important;border-bottom:1px solid var(--web-line)!important;box-shadow:none!important;
+}
+html.dsv-web-sidebar28 #app#app #sidebar #dsv-side-account #dsv-account-name{color:var(--web-text)!important}
+html.dsv-web-sidebar28 #app#app #sidebar #dsv-side-account #dsv-account-role{color:var(--web-muted)!important}
+html.dsv-web-sidebar28 #app#app #sidebar #nav{background:var(--web-side)!important;padding:10px 12px 0!important;gap:10px!important;scroll-padding-bottom:125px}
+html.dsv-web-sidebar28 #app#app #sidebar #nav .ordered-module{
+ flex:none!important;margin:0!important;background:var(--web-panel)!important;
+}
+html.dsv-web-sidebar28 #app#app #sidebar #nav .ordered-module>summary{background:var(--dsv-tint)!important;min-height:62px!important;gap:9px!important;padding:9px 10px!important}
+html.dsv-web-sidebar28 #app#app #sidebar #nav .dsv-module-heading strong{font-size:15px!important;color:var(--dsv-ink)!important}
+html.dsv-web-sidebar28 #app#app #sidebar #nav .dsv-module-heading small{font-size:11px!important;color:var(--web-muted)!important}
+html.dsv-web-sidebar28 #app#app #sidebar #nav .dsv-module-chevron{color:var(--dsv-accent)!important;flex-basis:20px!important}
+html.dsv-web-sidebar28 #app#app #sidebar #nav .dsv-module-icon{width:38px!important;height:38px!important;flex-basis:38px!important}
+html.dsv-web-sidebar28 #app#app #sidebar #nav .ordered-module>button{color:var(--web-text)!important;background:transparent!important;min-height:43px!important;font-size:14px!important}
+html.dsv-web-sidebar28 #app#app #sidebar #nav .ordered-module>button:is(.active,:hover,[aria-current=page]){background:var(--dsv-icon-bg)!important;color:var(--dsv-ink)!important}
+html.dsv-web-sidebar28 #app#app #sidebar #nav button :is(svg,span){color:inherit!important;opacity:1!important;filter:none!important;text-shadow:none!important}
+html.dsv-web-sidebar28 #app#app #sidebar #nav .ordered-footer{
+ position:sticky!important;bottom:0!important;z-index:4!important;display:grid!important;flex:none!important;
+ margin:auto 0 0!important;padding:10px 0!important;gap:7px!important;background:var(--web-side)!important;border-top:1px solid var(--web-line)!important;
+}
+html.dsv-web-sidebar28 #app#app #sidebar #nav .ordered-footer button{
+ color:var(--web-text)!important;background:var(--web-panel)!important;border:1px solid var(--web-line)!important;
+ margin:0!important;width:100%!important;min-height:43px!important;display:flex!important;gap:12px!important;align-items:center!important;border-radius:10px!important;
+}
+html.dsv-web-sidebar28 #app#app #sidebar #nav .ordered-footer button[data-cmd=logout]{background:var(--web-exit-bg)!important;color:var(--web-exit)!important}
+@media(max-height:480px){html.dsv-web-sidebar28 #app#app #sidebar #nav .ordered-footer{position:static!important}}
+@media(max-width:700px){html.dsv-web-sidebar28 #app#app #menu-toggle{top:12px!important}}
 `;
  document.head.append(style);
 }
