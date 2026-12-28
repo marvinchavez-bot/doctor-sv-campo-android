@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visitas Salas Foco · Consulta externa</title>
+<style>
+:root{font:16px/1.5 "Segoe UI",system-ui,sans-serif;color:#173650;background:#edf3f8;--line:#d6e1ee;--muted:#46647e}
+*{box-sizing:border-box}body{margin:0}header{background:#123d75;color:white;padding:18px max(16px,calc((100vw - 990px)/2));display:flex;gap:12px;align-items:center}header svg{width:44px;height:44px;padding:10px;border-radius:12px;background:#ffffff2a;flex:none}header small{display:block;color:#daebff}main{max-width:1022px;padding:22px 16px 50px;margin:auto}h1,h2,p{margin:0}h1{font-size:clamp(25px,5vw,36px);line-height:1.12}h2{font-size:1.15rem}.muted{color:var(--muted)}.intro{margin:7px 0 19px}.surface{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px;margin:14px 0}.filters,.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.metric{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px;min-width:0}.metric strong{display:block;font-size:1.45rem;color:#124a87}.metric span{font-size:.86rem;color:var(--muted)}label{display:grid;gap:4px;font-weight:650;font-size:.93rem}select,input,button{font:inherit;color:inherit}select,input{width:100%;min-width:0;padding:8px;border:1px solid #aabfd5;border-radius:8px;background:white}.results{display:grid;gap:8px;margin-top:10px}.head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}details{border:1px solid var(--line);border-radius:10px}summary{cursor:pointer;padding:11px;display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none}summary::-webkit-details-marker{display:none}summary span{display:block}.disclose{width:10px;height:10px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin-right:4px;flex:none}details[open] .disclose{transform:rotate(225deg)}.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:0 11px 11px;gap:8px}.facts div{border-radius:7px;background:#eef5fb;padding:7px}.facts dt{font-size:.82rem;color:var(--muted)}.facts dd{margin:0;font-weight:650}.wide{grid-column:1/-1}:focus-visible{outline:3px solid #4d90d5;outline-offset:3px}@media(max-width:670px){.filters,.metrics,.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:358px){.filters{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M17 11c0 3-5 7-5 7s-5-4-5-7a5 5 0 0 1 10 0Zm-5 0h.01"/></svg><div><strong>Doctor SV Campo</strong><small>Consulta externa · Vista de solo lectura</small></div></header>
+<main>
+<h1>Visitas Salas Foco</h1>
+<p class="muted intro">Consulta de aperturas, afluencia y cierres. Datos ficticios de demostración.</p>
+<div class="surface filters" aria-label="Filtros">
+<label>Desde<input id="start" type="date" value="2026-12-26"></label>
+<label>Hasta<input id="end" type="date" value="2026-12-28"></label>
+<label>Servicio<select id="service"><option value="">Todos</option><option>Farmacia</option><option>Laboratorio</option><option>Imágenes</option><option>Procedimientos</option></select></label>
+<label>Buscar sala<input id="site" type="search" placeholder="Nombre o código"></label>
+</div>
+<section class="metrics" id="metrics" aria-label="Totales del rango"></section>
+<section class="surface" aria-labelledby="records-heading">
+<div class="head"><h2 id="records-heading">Registros por sala</h2><span class="muted" id="result" role="status"></span></div>
+<div class="results" id="results"></div>
+</section>
+</main>
+<script>
+const records=[
+ {date:'2026-12-28',service:'Farmacia',site:'Farmacia Escalón · DEMO-F01',part:'F1',facts:{'Apertura oficial':'08:00','Apertura observada':'08:00','Puntualidad':'A tiempo'}},
+ {date:'2026-12-28',service:'Farmacia',site:'Farmacia Escalón · DEMO-F01',part:'F2',arrivals:18,facts:{'Franja':'8:30–9:00','Llegadas':'18','Espera media':'6 min'}},
+ {date:'2026-12-28',service:'Farmacia',site:'Farmacia Escalón · DEMO-F01',part:'F2',arrivals:12,facts:{'Franja':'9:00–9:30','Llegadas':'12','Espera media':'4 min'}},
+ {date:'2026-12-28',service:'Farmacia',site:'Farmacia Escalón · DEMO-F01',part:'F3',facts:{'Hora de cierre':'17:00','Semáforo':'Verde','Estado operativo':'Sala funcionando normal'}},
+ {date:'2026-12-27',service:'Laboratorio',site:'Laboratorio Centro · DEMO-L01',part:'F2',arrivals:24,facts:{'Franja':'9:00–9:30','Llegadas':'24','Espera media':'9 min'}},
+ {date:'2026-12-27',service:'Laboratorio',site:'Laboratorio Centro · DEMO-L01',part:'F3',facts:{'Hora de cierre':'16:00','Semáforo':'Amarillo','Estado operativo':'Afluencia alta'}},
+ {date:'2026-12-26',service:'Imágenes',site:'Imágenes Santa Tecla · DEMO-I01',part:'F1',facts:{'Apertura oficial':'07:30','Apertura observada':'07:35','Puntualidad':'Retraso de 5 min'}},
+ {date:'2026-12-26',service:'Procedimientos',site:'Procedimientos Centro · DEMO-P01',part:'F2',arrivals:8,facts:{'Franja':'10:00–10:30','Llegadas':'8','Espera media':'5 min'}}
+];
+const titles={F1:'Apertura',F2:'Conteo por franja',F3:'Hallazgos y cierre'};
+const get=id=>document.getElementById(id);
+const make=(tag,text,style)=>{
+ const node=document.createElement(tag);
+ if(text)node.textContent=text;
+ if(style)node.className=style;
+ return node;
+};
+const key=text=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function dateLabel(value){
+ const [year,month,day]=value.split('-');
+ return day+'/'+month+'/'+year;
+}
+function render(){
+ const start=get('start').value;
+ const end=get('end').value;
+ const service=get('service').value;
+ const query=key(get('site').value);
+ const inverted=start&&end&&start>end;
+ const visible=inverted?[]:records.filter(record=>(!start||record.date>=start)&&(!end||record.date<=end)&&
+   (!service||record.service===service)&&key(record.site).includes(query));
+ const totals=['F1','F2','F3'].map(part=>visible.filter(record=>record.part===part).length);
+ totals.push(visible.reduce((sum,record)=>sum+(record.arrivals||0),0));
+ get('metrics').replaceChildren(...['Aperturas','Franjas reportadas','Cierres','Llegadas'].map((name,index)=>{
+   const node=make('div','','metric');
+   node.append(make('strong',String(totals[index])),make('span',name));
+   return node;
+ }));
+ get('result').textContent=inverted?'Revisa el rango de fechas.':visible.length+' registros';
+ get('results').replaceChildren(...visible.map(record=>{
+   const details=make('details');
+   const summary=make('summary');
+   const caption=make('div');
+   caption.append(make('strong',record.site),make('span',dateLabel(record.date)+' · '+record.service+' · '+record.part+' '+titles[record.part],'muted'));
+   const arrow=make('i','','disclose');
+   arrow.setAttribute('aria-hidden','true');
+   summary.append(caption,arrow);
+   const facts=make('dl','','facts');
+   for(const [label,value] of Object.entries(record.facts)){
+     const item=make('div');
+     item.append(make('dt',label),make('dd',value));
+     facts.append(item);
+   }
+   details.append(summary,facts);
+   return details;
+ }));
+ if(!visible.length&&!inverted)get('results').append(make('p','Sin registros para estos filtros.','muted'));
+}
+for(const id of ['start','end','service','site'])get(id).addEventListener('input',render);
+render();
+</script></body></html>
