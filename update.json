@@ -1,7 +1,7 @@
 {
-  "versionName": "10.0.0.31",
-  "versionCode": 82,
-  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.31-r82/DoctorSV-Campo-10.0.0.31-r82.apk",
-  "sha256": "88914ba5b98b6b4aa1c5819a3a60c735614826e06acb87776fd31eeea5f685f5",
-  "notes": "Guarda el GPS localmente cada 5 segundos y envía lotes cada 10 minutos. Mejora incidencias, notificaciones, cierres y seguimiento del supervisor. Instala sobre la versión actual para conservar los pendientes."
+  "versionName": "10.0.0.38",
+  "versionCode": 89,
+  "url": "https://github.com/marvinchavez-bot/doctor-sv-campo-android/releases/download/v10.0.0.38-r89/DoctorSV-Campo-10.0.0.38-r89.apk",
+  "sha256": "07a829c9af5c8cab9a7f92ed8ff964055569c906d3e5dc06c306182bebf3b238",
+  "notes": "Visitas Salas Foco: búsqueda de sucursal por departamento, fotos al final y color configurable. El botón de descarga tiene mayor contraste."
 }
