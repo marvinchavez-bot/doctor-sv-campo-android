@@ -3254,14 +3254,75 @@ html.dsv-web-sidebar28 .dsv-loading-logo small{font-size:14px;color:var(--web-te
  function hideTip(){tip.hidden=true}
  links.addEventListener('scroll',hideTip);
  document.getElementById('menu-toggle')?.addEventListener('click',hideTip);
+ // El mismo pictograma identifica la opción en el menú abierto y en la barra compacta.
  const paths={
   hubHome:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
-  incidencias:'M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h5',
-  hubAnalytics:'M4 3v17h17M9 16v-5m5 5V5m5 11V9',
-  hubPeople:'M3 21v-2a6 6 0 0 1 12 0v2M9 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8M17 8h6m-3-3v6',
-  hubMap:'M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM12 6a3 3 0 1 0 0 6 3 3 0 1 0 0-6',
-  hubTrack:'M4 4h12a4 4 0 0 1 0 8H8a4 4 0 0 0 0 8h12'
+  home:'M3 10l9-7 9 7v11h-6v-7H9v7H3z',
+  personalDashboard:'M4 5h16v14H4zM8 9h3v6H8zm6 1h3m-3 4h3',
+  miDashboard:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0m9-4v4l3 2',
+  incidencias:'M12 3 2 20h20L12 3Zm0 6v5m0 3h.01',
+  hubHistory:'M3 11a9 9 0 1 1 2 7m-2-7V5m0 6h6m3-4v5l3 2',
+  hubAnalytics:'M3 3v18h18M6 16l5-5 4 2 6-7',
+  v76Reports:'M5 3h10l4 4v14H5zM14 3v5h5M8 12h8m-8 4h8',
+  reportes:'M4 4h16v16H4zM8 16v-3m4 3V9m4 7v-5',
+  registros:'M3 5h18v14H3zM7 5v14m4-9h6m-6 4h6',
+  escalados:'M5 19L19 5m-8 0h8v8',
+  hubPeople:'M3 20v-2a5 5 0 0 1 10 0v2M8 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6m8 11 2 2 4-5',
+  equipo:'M3 20v-2a5 5 0 0 1 10 0v2m2-7a5 5 0 0 1 6 5v2M8 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6m7 0a3 3 0 1 1 0 6',
+  hubMap:'m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15',
+  hubTrack:'M5 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm14 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM5 8v4h14v4m-7-7 3 3-3 3',
+  adminTracking:'M3 17h3l4-10 4 11 3-6h4M3 21h18',
+  tracking:'M12 2v4m0 12v4M2 12h4m12 0h4M6 12a6 6 0 1 0 12 0a6 6 0 1 0-12 0m6 0h.01',
+  rutas:'M4 16v4h16v-4M12 15V4m-4 4 4-4 4 4',
+  staffHistory:'M4 4h16v16H4zM8 4v16m4-10h4m-4 4h4',
+  fieldReport:'M3 6h18v14H3zM8 6V3h8v3m-9 7h4m3 0h3m-10 3h4',
+  sitios:'M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM12 6a3 3 0 1 0 0 6 3 3 0 1 0 0-6',
+  formularios:'M4 5h16v14H4zM7 9h2m3 0h5m-10 4h2m3 0h5m-10 3h2',
+  p4Marks:'M4 4h16v16H4zM4 9h16m-13 5 2 2 4-4m2 4h2',
+  hubMarks:'M4 6h16v14H4zM8 3v6m8-6v6m-8 5h8',
+  adminAttendance:'M6 3h12v18H6zM9 7h6m-6 4h6m-6 4h3',
+  jornada:'M5 4h14v16H5zM8 2v4m8-4v4M5 9h14m-9 4h4v4h-4z',
+  horasJornada:'M7 3h10M7 21h10m-9-18v3l4 5 4-5V3m-8 18v-3l4-5 4 5v3',
+  v30Weekend:'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16m-5 3h2v4h-2z',
+  v30Closures:'M6 3h11v18H6zm7 9h.01M3 21h18',
+  solicitarCierre:'M4 19h7m3 0h6M6 3h10v12m-5-3h.01m3 7 3-3-3-3m3 3h4',
+  v76PermitsDate:'M3 17h18m-15 0a6 6 0 0 1 12 0M12 3v3M4 8l2 2m14-2-2 2M7 21h10',
+  hubPermits:'M8 5H5v16h14V5h-3m-8-2h8v5H8zM8 14l2 2 5-5',
+  permisos:'M4 6h16v14H4zM4 7l8 6 8-6m-7 7 2 2 4-4',
+  hubApprovals:'m12 2 8 4v6c0 5-8 9-8 9s-8-4-8-9V6zm-4 9 3 3 5-6',
+  adminPermissions:'M4 11h16v10H4zm4 0V7a4 4 0 1 1 8 0v4m-4 4v2',
+  radioMarks:'M4 4h16v16H4zM6 12h3l2-4 3 8 2-4h2',
+  radioDay:'M4 7h16v12H4zM8 7V4h8v3m-4 3v6m-3-3h6',
+  analiticaPermisosWeb:'M11 3a9 9 0 1 0 10 10H11zM14 3v7h7a8 8 0 0 0-7-7Z',
+  ejecutivo:'M3 4h18v12H3zM12 16v5m-5 0h10m-11-8 4-4 3 2 4-4',
+  operaciones:'M8 4h8v4H8zM3 16h6v4H3zm12 0h6v4h-6zM12 8v4m-6 4v-4h12v4',
+  asistente:'M4 4h16v13H9l-5 4zM8 9h8m-8 4h5',
+  planificador:'M4 4h16v16H4zM7 14l4-4 3 2 3-5m-3 0h3v3',
+  usuarios:'M4 20v-3a5 5 0 0 1 10 0v3M9 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6m8 7v6m-3-3h6',
+  zonas:'M4 5h6v6H4zm10 0h6v6h-6zM4 15h6v5H4zm10 0h6v5h-6z',
+  hubBranches:'M3 21h18M5 21V8l7-5 7 5v13m-7-7v7m-4-9h1m6 0h1',
+  formulariosAdmin:'M4 4h11v16H4zM8 8h3m-3 4h3m6 5 4-4 1 1-4 4-2 1z',
+  v30Links:'m10 13 4-4m-7 6-2-2a3 3 0 0 1 0-4l3-3a3 3 0 0 1 4 0l2 2m-4 8 2 2a3 3 0 0 0 4 0l3-3a3 3 0 0 0 0-4l-2-2',
+  p4Logs:'M5 3h14v18H5zM8 7h8m-8 4h8m-8 4h4m4 1 1 1 2-3',
+  v30Archive:'M4 8h16v13H4zm-1-5h18v5H3zm6 9h6',
  };
+ function setMenuIcon(button,path){
+  const previous=button.querySelector(':scope > svg');
+  if(previous?.dataset.dsvNavGlyph===path&&previous.dataset.dsvNavGlyph)return;
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('class','ui-icon');
+  svg.setAttribute('aria-hidden','true');
+  svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('fill','none');
+  svg.setAttribute('stroke','currentColor');
+  svg.setAttribute('stroke-width','1.8');
+  svg.setAttribute('stroke-linecap','round');
+  svg.setAttribute('stroke-linejoin','round');
+  svg.dataset.dsvNavGlyph=path;
+  const glyph=document.createElementNS(svg.namespaceURI,'path');
+  glyph.setAttribute('d',path);svg.append(glyph);
+  if(previous)previous.replaceWith(svg);else button.prepend(svg);
+ }
  function shortcut(source){
   const b=document.createElement('button');
   b.type='button';
@@ -3269,10 +3330,12 @@ html.dsv-web-sidebar28 .dsv-loading-logo small{font-size:14px;color:var(--web-te
   b.setAttribute('aria-label',label);
   if(source.matches('.active,[aria-current=page]'))b.setAttribute('aria-current','page');
   if(source.dataset.cmd==='logout')b.className='exit';
-  const path=paths[source.dataset.view];
+  const key=source.dataset.view||(source.hasAttribute('data-field-home33')?'home':'');
+  const path=Object.hasOwn(paths,key)?paths[key]:null;
+  if(path)setMenuIcon(source,path);
   const icon=source.querySelector('svg');
-  if(icon&&!path)b.append(icon.cloneNode(true));
-  else b.innerHTML='<svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+(path||paths.incidencias)+'"/></svg>';
+  if(icon)b.append(icon.cloneNode(true));
+  else setMenuIcon(b,paths.v76Reports);
   b.onmouseenter=b.onfocus=()=>{
    tip.textContent=label;
    tip.style.top=(b.getBoundingClientRect().top+23)+'px';
@@ -3296,7 +3359,7 @@ html.dsv-web-sidebar28 .dsv-loading-logo small{font-size:14px;color:var(--web-te
     actions.push(shortcut(source));
     continue;
    }
-   if(!source.dataset.view)continue;
+   if(!source.dataset.view&&!source.hasAttribute('data-field-home33'))continue;
    const section=source.closest('details');
    if(items.length&&section!==group)items.push(document.createElement('hr'));
    group=section;
@@ -3304,7 +3367,7 @@ html.dsv-web-sidebar28 .dsv-loading-logo small{font-size:14px;color:var(--web-te
   }
   // Conservar el botón bajo el puntero durante actualizaciones del tablero.
   const nextState=JSON.stringify([...items,...actions].map(b=>[
-   b.dataset,b.getAttribute('aria-label'),b.getAttribute('aria-current')
+   b.dataset,b.getAttribute('aria-label'),b.getAttribute('aria-current'),b.querySelector('svg')?.innerHTML
   ]));
   if(nextState===lastMenuState)return;
   lastMenuState=nextState;
