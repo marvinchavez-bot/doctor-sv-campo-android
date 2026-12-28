@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
  private void reply(String id,Object result,Exception error){try{JSONObject r=new JSONObject().put("id",id).put("ok",error==null);if(error==null)r.put("result",result==null?JSONObject.NULL:result);else r.put("error",error.getMessage()==null?"No se pudo completar la operación":error.getMessage());String script="window.doctorNativeReply&&window.doctorNativeReply("+r+")";main.post(()->{if(web!=null)web.evaluateJavascript(script,null);});}catch(Exception ignored){}}
  private void execute(JSONObject request){String id=request.optString("id");String method=request.optString("method");JSONObject data=request.optJSONObject("data");if(data==null)data=new JSONObject();final JSONObject d=data;
   main.post(()->{try{switch(method){
+   case "salasFoco":worker.execute(()->{try{reply(id,SalasFocoGateway.submit(d),null);}catch(Exception e){reply(id,null,e);}});break;
    case "gps":gps.request((fix,error)->reply(id,fix,error));break;
    case "version":reply(id,new JSONObject().put("name",BuildConfig.VERSION_NAME).put("code",BuildConfig.VERSION_CODE),null);break;
    case "openExternal":Uri external=Uri.parse(d.getString("url"));if(!"https".equals(external.getScheme())||external.getHost()==null)throw new Exception("Enlace externo no válido");startActivity(new Intent(Intent.ACTION_VIEW,external).addCategory(Intent.CATEGORY_BROWSABLE));reply(id,true,null);break;

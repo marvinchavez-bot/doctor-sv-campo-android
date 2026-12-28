@@ -15,10 +15,12 @@ const start=client.indexOf('setInterval(()=>{\n uiLiveConnect();');if(start>=0){
 client=client.replace(/globalThis.APP_VERSION=Object.freeze\([^\n]+/, 'globalThis.APP_VERSION=Object.freeze('+JSON.stringify({name:version,code,date:'2026-12-12'})+');');
 // The remaining management notification poll runs every 90 s, not every second.
 client=client.replace('},1000);\ndocument.addEventListener(\'click\',event=>{\n const toggle=', '},90000);\ndocument.addEventListener(\'click\',event=>{\n const toggle=');
+client+='\n'+fs.readFileSync(path.join(source,'vendor/doctor/salas-foco-gestion.js'),'utf8');
 fs.writeFileSync(path.join(out,'vendor/doctor/gestion.js'),client);
 let planner=fs.readFileSync(path.join(out,'vendor/doctor/planner.js'),'utf8');
 // Form reports are independent of GPS; only tracking and verified site marking need it.
 planner=planner.replace("if(!s.dbid){status.textContent='Obteniendo ubicación…';", "if(false){status.textContent='Obteniendo ubicación…';");
+planner+='\n'+fs.readFileSync(path.join(source,'vendor/doctor/salas-foco.js'),'utf8');
 fs.writeFileSync(path.join(out,'vendor/doctor/planner.js'),planner);
 const bad=[];function scan(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);if(e.isDirectory())scan(p);else if(/\.(js|html)$/.test(p)&&/https:[^\s'"<>]*\/functions\/v1\//.test(fs.readFileSync(p,'utf8')))bad.push(path.relative(out,p));}}scan(out);if(bad.length)throw Error('Endpoint Edge en assets: '+bad.join(','));
 console.log('Assets Android '+version+' preparados; sin endpoints Edge y sin sondeos duplicados de un segundo.');
