@@ -1,86 +1,1136 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Visitas Salas Foco · Consulta externa</title>
-<style>
-:root{font:16px/1.5 "Segoe UI",system-ui,sans-serif;color:#173650;background:#edf3f8;--line:#d6e1ee;--muted:#46647e}
-*{box-sizing:border-box}body{margin:0}header{background:#123d75;color:white;padding:18px max(16px,calc((100vw - 990px)/2));display:flex;gap:12px;align-items:center}header svg{width:44px;height:44px;padding:10px;border-radius:12px;background:#ffffff2a;flex:none}header small{display:block;color:#daebff}main{max-width:1022px;padding:22px 16px 50px;margin:auto}h1,h2,p{margin:0}h1{font-size:clamp(25px,5vw,36px);line-height:1.12}h2{font-size:1.15rem}.muted{color:var(--muted)}.intro{margin:7px 0 19px}.surface{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px;margin:14px 0}.filters,.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.metric{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px;min-width:0}.metric strong{display:block;font-size:1.45rem;color:#124a87}.metric span{font-size:.86rem;color:var(--muted)}label{display:grid;gap:4px;font-weight:650;font-size:.93rem}select,input,button{font:inherit;color:inherit}select,input{width:100%;min-width:0;padding:8px;border:1px solid #aabfd5;border-radius:8px;background:white}.results{display:grid;gap:8px;margin-top:10px}.head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}details{border:1px solid var(--line);border-radius:10px}summary{cursor:pointer;padding:11px;display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none}summary::-webkit-details-marker{display:none}summary span{display:block}.disclose{width:10px;height:10px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin-right:4px;flex:none}details[open] .disclose{transform:rotate(225deg)}.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:0 11px 11px;gap:8px}.facts div{border-radius:7px;background:#eef5fb;padding:7px}.facts dt{font-size:.82rem;color:var(--muted)}.facts dd{margin:0;font-weight:650}.wide{grid-column:1/-1}:focus-visible{outline:3px solid #4d90d5;outline-offset:3px}@media(max-width:670px){.filters,.metrics,.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:358px){.filters{grid-template-columns:1fr}}
-</style></head>
-<body>
-<header><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M17 11c0 3-5 7-5 7s-5-4-5-7a5 5 0 0 1 10 0Zm-5 0h.01"/></svg><div><strong>Doctor SV Campo</strong><small>Consulta externa · Vista de solo lectura</small></div></header>
-<main>
-<h1>Visitas Salas Foco</h1>
-<p class="muted intro">Consulta de aperturas, afluencia y cierres. Datos ficticios de demostración.</p>
-<div class="surface filters" aria-label="Filtros">
-<label>Desde<input id="start" type="date" value="2026-12-26"></label>
-<label>Hasta<input id="end" type="date" value="2026-12-28"></label>
-<label>Servicio<select id="service"><option value="">Todos</option><option>Farmacia</option><option>Laboratorio</option><option>Imágenes</option><option>Procedimientos</option></select></label>
-<label>Buscar sala<input id="site" type="search" placeholder="Nombre o código"></label>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Visitas Salas Foco · Tablero ejecutivo</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+<script src="vendor/web-v30/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --primary: #1F4E78;
+      --primary-dark: #153654;
+      --primary-light: #eff6ff;
+      --admin: #0f766e;
+      --border: #dce4ef;
+      --text: #0f172a;
+      --text2: #475569;
+      --muted: #64748b;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; font-size: 14px; }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      background: var(--card);
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+      transition: max-width 0.25s ease;
+    }
+    .container.admin-wide {
+      max-width: 1380px;
+      width: 100%;
+    }
+
+    .header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .header h1 { margin: 0 0 3px; font-size: 1.2rem; font-weight: 700; }
+    .header p { margin: 0; font-size: 0.82rem; opacity: 0.9; }
+    .btn-admin-top {
+      background: rgba(255,255,255,0.16);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.35);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-admin-top:hover { background: rgba(255,255,255,0.28); }
+
+    .alert-rule {
+      background: #fef3c7;
+      border-left: 4px solid #d97706;
+      padding: 10px 16px;
+      font-size: 0.83rem;
+      color: #92400e;
+      margin: 14px 20px 0;
+      border-radius: 6px;
+    }
+
+    .context-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin: 14px 20px 0;
+    }
+    .context-card h3 { margin: 0 0 12px; font-size: 0.95rem; color: var(--primary); }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 14px 20px 0;
+      border-bottom: 1px solid var(--border);
+      background: #f8fafc;
+      margin-top: 14px;
+    }
+    .tab-btn {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-bottom: none;
+      padding: 11px 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 8px 8px 0 0;
+      color: #475569;
+      transition: all 0.2s;
+    }
+    .tab-btn:hover { background: var(--primary-light); color: var(--primary); }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .section { display: none; padding: 20px 24px; }
+    .section.active { display: block; }
+    .form-desc {
+      font-size: 0.86rem;
+      color: #334155;
+      margin-bottom: 16px;
+      background: var(--primary-light);
+      padding: 12px 14px;
+      border-radius: 8px;
+      border-left: 4px solid var(--primary);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .field { margin-bottom: 14px; position: relative; }
+    label { display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 5px; color: #1e293b; }
+    label span.req { color: #dc2626; }
+    small.help { display: block; color: var(--muted); font-size: 0.77rem; margin-bottom: 5px; }
+
+    input[type="text"], input[type="password"], input[type="date"], input[type="time"], input[type="number"], input[type="file"], select, textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { resize: vertical; min-height: 72px; }
+
+    /* Buscador interactivo */
+    .search-select-wrap { position: relative; }
+    .search-results {
+      display: none;
+      position: absolute;
+      left: 0; right: 0; top: 100%;
+      max-height: 240px;
+      overflow-y: auto;
+      background: #fff;
+      border: 1px solid var(--primary);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.14);
+      z-index: 50;
+    }
+    .search-results.open { display: block; }
+    .search-item { padding: 9px 12px; cursor: pointer; border-bottom: 1px solid #f1f5f9; font-size: 0.86rem; }
+    .search-item:hover { background: var(--primary-light); }
+    .search-item strong { color: var(--primary); }
+    .search-item small { display: block; color: var(--muted); font-size: 0.76rem; }
+    .selected-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #dbeafe; color: #1e3a8a;
+      padding: 5px 10px; border-radius: 6px;
+      font-size: 0.8rem; font-weight: 600; margin-top: 6px;
+    }
+    .selected-pill button { background: none; border: none; color: #1e3a8a; font-weight: bold; cursor: pointer; padding: 0 4px; }
+
+    .service-banner {
+      background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46;
+      padding: 10px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; margin-bottom: 16px;
+    }
+
+    .checkbox-row {
+      display: flex; align-items: center; gap: 10px;
+      background: #f8fafc; padding: 12px; border: 1px solid var(--border); border-radius: 8px;
+    }
+    .checkbox-row input { width: 18px; height: 18px; }
+    .checkbox-row label { margin: 0; font-weight: 500; }
+
+    button.submit-btn {
+      width: 100%; background: var(--primary); color: #fff; border: none;
+      padding: 13px; font-size: 1rem; font-weight: 600; border-radius: 8px; cursor: pointer; margin-top: 10px;
+    }
+    button.submit-btn:hover { background: var(--primary-dark); }
+    button.submit-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+
+    .status { margin-top: 14px; padding: 12px; border-radius: 8px; font-size: 0.9rem; display: none; text-align: center; font-weight: 600; }
+    .status.ok { display: block; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .status.err { display: block; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
+    /* ================= ADMIN & TABLERO RESPONSIVE ================= */
+    .admin-header-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px; flex-wrap: wrap; gap: 10px;
+    }
+    .admin-tabs {
+      display: flex; gap: 8px; margin-bottom: 16px;
+      border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; flex-wrap: wrap;
+    }
+    .atab-btn {
+      background: #f1f5f9; border: 1px solid #cbd5e1;
+      padding: 8px 14px; border-radius: 8px;
+      font-weight: 600; font-size: 0.84rem; cursor: pointer; color: #334155;
+      transition: all 0.15s;
+    }
+    .atab-btn:hover { border-color: var(--admin); color: var(--admin); }
+    .atab-btn.active { background: var(--admin); color: #fff; border-color: var(--admin); }
+    .admin-sub { display: none; }
+    .admin-sub.active { display: block; }
+
+    .catalog-card {
+      background: #f8fafc; border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px; margin-bottom: 16px;
+    }
+    .add-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .add-row input, .add-row select { flex: 1; min-width: 140px; }
+    .btn-add {
+      background: var(--admin); color: #fff; border: none;
+      padding: 9px 16px; border-radius: 8px; font-weight: 600; font-size: 0.85rem;
+      cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-refresh {
+      background: #0f766e; color: #fff; border: none;
+      padding: 9px 16px; border-radius: 8px; font-weight: 600; font-size: 0.85rem;
+      cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-edit { background: #e0f2fe; color: #0369a1; border: none; padding: 5px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+    .btn-del { background: #fee2e2; color: #991b1b; border: none; padding: 5px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+    .item-list { max-height: 360px; overflow-y: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; }
+    .item-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border-bottom: 1px solid #f1f5f9; font-size: 0.86rem; gap: 8px; }
+
+    /* Barra de Filtros Tablero */
+    .dash-filters {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+    .dash-filters-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      align-items: end;
+    }
+    .dash-filters-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #e2e8f0;
+    }
+    .btn-group-wrap { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* Hero Banner */
+    .dash-hero {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+
+    /* 6 KPIs Responsivos */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--primary);
+      border-radius: 10px;
+      padding: 12px 14px;
+      box-shadow: 0 2px 6px rgba(15,23,42,0.03);
+    }
+    .kpi-card.warn { border-top-color: #d97706; }
+    .kpi-card.danger { border-top-color: #dc2626; }
+    .kpi-card.success { border-top-color: #059669; }
+    .kpi-title { font-size: 0.72rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .kpi-val { font-size: 1.55rem; font-weight: 700; color: #0f172a; margin-top: 4px; }
+
+    /* 4 Tarjetas de Servicio */
+    .srv-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    /* Gráficos con altura controlada (evita que el dona se desborde) */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .chart-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      min-width: 0;
+    }
+    .chart-box h4 { margin: 0 0 12px; font-size: 0.92rem; color: #1e293b; }
+    .chart-canvas-wrap {
+      position: relative;
+      height: 280px;
+      width: 100%;
+    }
+
+    /* Tablas con Scroll y Encabezados Fijos */
+    .sec-heading { margin: 20px 0 8px; font-size: 0.96rem; color: #0f172a; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .sec-heading small { font-weight: 500; color: var(--muted); font-size: 0.8rem; }
+    .table-wrap {
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: 310px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; text-align: left; }
+    th {
+      position: sticky; top: 0; z-index: 2;
+      background: #1F4E78; color: #fff;
+      padding: 10px 10px; font-weight: 600; white-space: nowrap;
+    }
+    td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+    tr.row-click { cursor: pointer; transition: background 0.15s; }
+    tr.row-click:hover td { background: #eff6ff; }
+    .site-link { color: #1F4E78; font-weight: 700; text-decoration: underline; cursor: pointer; }
+    .site-link:hover { color: #0f766e; }
+
+    .badge { padding: 3px 9px; border-radius: 99px; font-size: 0.74rem; font-weight: 700; display: inline-block; }
+    .b-verde { background: #dcfce7; color: #166534; }
+    .b-amarillo { background: #fef3c7; color: #92400e; }
+    .b-rojo { background: #fee2e2; color: #991b1b; }
+
+    /* Modal */
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.65); z-index: 999; align-items: center; justify-content: center; padding: 14px; }
+    .modal-bg.open { display: flex; }
+    .modal-box { background: #fff; border-radius: 14px; max-width: 420px; width: 100%; padding: 22px; box-shadow: 0 12px 32px rgba(0,0,0,0.25); }
+
+    /* Toast */
+    .toast-notif {
+      position: fixed; top: 20px; left: 50%;
+      transform: translateX(-50%) translateY(-130px);
+      background: #065f46; color: #ffffff;
+      padding: 14px 22px; border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.28);
+      font-size: 0.95rem; font-weight: 700; z-index: 2000;
+      display: flex; align-items: center; gap: 10px;
+      border: 2px solid #34d399;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s;
+      opacity: 0; max-width: 92vw;
+    }
+    .toast-notif.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    /* ================= BREAKPOINTS RESPONSIVE (TABLET Y MÓVIL) ================= */
+    @media (max-width: 1100px) {
+      .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+      .srv-cards-grid { grid-template-columns: repeat(2, 1fr); }
+      .dash-filters-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 820px) {
+      .charts-grid { grid-template-columns: 1fr; }
+      .dash-hero { grid-template-columns: 1fr; gap: 12px; }
+      .chart-canvas-wrap { height: 250px; }
+    }
+    @media (max-width: 600px) {
+      body { padding: 6px; }
+      .section { padding: 16px 14px; }
+      .grid-2, .dash-filters-grid, .srv-cards-grid { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .kpi-val { font-size: 1.3rem; }
+      .header { padding: 14px 16px; }
+    }
+
+.demo-badge{background:#ffffff26;padding:6px 10px;border-radius:6px;font-weight:650;font-size:.8rem}.dashboard-heading{margin:0 0 14px}.dashboard-heading h2{margin:0;color:#0f766e;font-size:1.15rem}.dashboard-heading small{color:#475569}.table-wrap:focus-visible{outline:2px solid #2563eb}.chart-empty{color:#64748b}
+</style>
+</head><body><div class="container admin-wide"><header class="header"><div><h1>Visitas Salas Foco · DoctorSV</h1><p>Consulta operativa por servicio, sitio y fecha</p></div><span class="demo-badge">Solo lectura</span></header>
+<main class="section active"><div class="dashboard-heading"><h2>Tablero ejecutivo</h2><small>Datos ficticios de demostración</small></div>
+    <div id="sub-tablero" class="admin-sub active">
+      <div class="dash-filters">
+        <div class="dash-filters-grid">
+          <div>
+            <label for="filtroServicioDash">Servicio</label>
+            <select id="filtroServicioDash" onchange="renderizarTablero()">
+              <option value="TODOS">Todos los servicios (4)</option>
+              <option value="Laboratorio">Laboratorio</option>
+              <option value="Farmacia">Farmacia</option>
+              <option value="Imágenes">Imágenes</option>
+              <option value="Procedimientos">Procedimientos</option>
+            </select>
+          </div>
+          <div>
+            <label for="filtroSitioDash">Buscar Sitio</label>
+            <input type="text" id="filtroSitioDash" placeholder="Nombre o código..." oninput="renderizarTablero()">
+          </div>
+          <div>
+            <label for="filtroFechaDesde">Desde fecha</label>
+            <input type="date" id="filtroFechaDesde" onchange="renderizarTablero()">
+          </div>
+          <div>
+            <label for="filtroFechaHasta">Hasta fecha</label>
+            <input type="date" id="filtroFechaHasta" onchange="renderizarTablero()">
+          </div>
+        </div>
+        <div class="dash-filters-actions">
+          <div class="btn-group-wrap">
+            <button type="button" class="atab-btn" onclick="setFechaDashHoy()">📅 Solo Hoy</button>
+            <button type="button" class="atab-btn" onclick="setFechaDashSemana()">📆 Últimos 7 días</button>
+            <button type="button" class="atab-btn" onclick="limpiarFechaDash()">🌐 Todas las fechas</button>
+          </div>
+          <div class="btn-group-wrap">
+            <button type="button" class="btn-refresh" onclick="cargarTablero()" id="btnRefreshDash">⟳ Actualizar</button>
+            <button type="button" class="btn-add" style="background:linear-gradient(135deg,#1F4E78,#2f7fc1);" onclick="exportarExcelConsulta()" id="btnExportExcel">⬇ Descargar Excel (.xlsx)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- HERO DE COBERTURA Y ESTADO -->
+      <div class="dash-hero">
+        <div>
+          <h3 id="dashHeroTitle" style="margin:0 0 4px; font-size:1.1rem; color:#0f172a;">Resumen Operativo · DoctorSV</h3>
+          <p id="dashHeroSub" style="margin:0; font-size:0.83rem; color:#64748b;">Cargando métricas...</p>
+        </div>
+        <div>
+          <div id="dashStatusBar" style="display:flex; height:12px; border-radius:99px; overflow:hidden; background:#e2e8f0;"></div>
+          <div id="dashStatusLegend" style="display:flex; gap:10px; flex-wrap:wrap; margin-top:8px; font-size:0.78rem;"></div>
+        </div>
+      </div>
+
+      <!-- 6 KPIs PRINCIPALES -->
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-title">Total Llegaron (F2)</div><div class="kpi-val" id="kpi-llegaron">0</div></div>
+        <div class="kpi-card warn"><div class="kpi-title">Máx. en Fila</div><div class="kpi-val" id="kpi-maxfila">0</div></div>
+        <div class="kpi-card danger"><div class="kpi-title">Sin Cupo / Reprog.</div><div class="kpi-val" id="kpi-sincupo">0</div></div>
+        <div class="kpi-card danger"><div class="kpi-title">Abandonos</div><div class="kpi-val" id="kpi-abandonos">0</div></div>
+        <div class="kpi-card success"><div class="kpi-title">Espera Promedio</div><div class="kpi-val" id="kpi-espera">0 min</div></div>
+        <div class="kpi-card"><div class="kpi-title">Aperturas / Cierres</div><div class="kpi-val" id="kpi-visitas">0 / 0</div></div>
+      </div>
+
+      <!-- 4 TARJETAS POR SERVICIO -->
+      <div class="srv-cards-grid" id="dashServiceCards"></div>
+
+      <!-- GRÁFICOS RESPONSIVOS CON ALTURA CONTROLADA -->
+      <div class="charts-grid">
+        <div class="chart-box">
+          <h4>Evolución por Franja Horaria (F2)</h4>
+          <div class="chart-canvas-wrap">
+            <canvas id="chartFranjas"></canvas>
+          </div>
+        </div>
+        <div class="chart-box">
+          <h4>Semáforo de Cierres (F3)</h4>
+          <div class="chart-canvas-wrap">
+            <canvas id="chartSemaforo"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- MATRIZ HORARIA (CADA 30 MINUTOS) POR SERVICIO -->
+      <div class="catalog-card" style="background:#fff;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <div>
+            <h4 style="margin:0; font-size:0.95rem;">Matriz Horaria por Servicio (Bloques de 30 min)</h4>
+            <small style="color:#64748b;" id="mxMetricLabel">Mostrando: Pacientes que llegaron</small>
+          </div>
+          <div style="display:flex; gap:4px; background:#f1f5f9; padding:4px; border-radius:8px; flex-wrap:wrap;" id="mxToggleGroup">
+            <button type="button" class="atab-btn active" style="padding:5px 10px; font-size:0.78rem;" onclick="cambiarMetricaMatriz('llegaron', this)">Llegaron</button>
+            <button type="button" class="atab-btn" style="padding:5px 10px; font-size:0.78rem;" onclick="cambiarMetricaMatriz('maxFila', this)">Máx. fila</button>
+            <button type="button" class="atab-btn" style="padding:5px 10px; font-size:0.78rem;" onclick="cambiarMetricaMatriz('sinCupo', this)">Sin cupo</button>
+            <button type="button" class="atab-btn" style="padding:5px 10px; font-size:0.78rem;" onclick="cambiarMetricaMatriz('aban', this)">Abandonos</button>
+          </div>
+        </div>
+        <div class="table-wrap" tabindex="0" id="dashMatrizWrap"></div>
+      </div>
+
+      <div class="sec-heading">
+        <span>Resumen Consolidado por Sitio (F2)</span>
+        <small>Haz clic en un sitio para ver su historial completo del día y bloques de 30 min</small>
+      </div>
+      <div class="table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th>Servicio</th><th>Código</th><th>Sitio / Sucursal</th><th>Llegaron</th><th>Sin Cupo</th><th>Abandonos</th><th>Fila Máx (:00/:30)</th><th>Espera Prom.</th><th>Historial</th></tr>
+          </thead>
+          <tbody id="tbody-resumen"></tbody>
+        </table>
+      </div>
+
+      <div class="sec-heading">
+        <span>1. F1 · Aperturas Registradas</span>
+        <small>Tabla con scroll · Clic en el sitio para historial completo</small>
+      </div>
+      <div class="table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th>Fecha</th><th>Servicio</th><th>Sitio / Sucursal</th><th>Visitador</th><th>Rol</th><th>Foto</th><th>Detalle</th></tr>
+          </thead>
+          <tbody id="tbody-aperturas"></tbody>
+        </table>
+      </div>
+
+      <div class="sec-heading">
+        <span>2. F2 · Conteos por Cada Media Hora</span>
+        <small>Tabla con scroll · Clic en el sitio para historial completo</small>
+      </div>
+      <div class="table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th>Fecha</th><th>Franja (30m)</th><th>Servicio</th><th>Sitio / Sucursal</th><th>Llegaron</th><th>Fila :00/:30</th><th>Espera</th><th>Sin Cupo</th><th>Abandonos</th><th>Foto</th><th>Detalle</th></tr>
+          </thead>
+          <tbody id="tbody-f2-lista"></tbody>
+        </table>
+      </div>
+
+      <div class="sec-heading">
+        <span>3. F3 · Hallazgos y Cierres</span>
+        <small>Tabla con scroll · Clic en el sitio para historial completo</small>
+      </div>
+      <div class="table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th>Fecha</th><th>Servicio</th><th>Sitio / Sucursal</th><th>Visitador</th><th>Problema</th><th>Severidad</th><th>Semáforo</th><th>Foto</th><th>Detalle</th></tr>
+          </thead>
+          <tbody id="tbody-hallazgos"></tbody>
+        </table>
+      </div>
+    </div>
+
+
+</main></div>
+<div class="modal-bg" id="modalDetalle" role="dialog" aria-modal="true" aria-labelledby="detalleTitulo">
+  <div class="modal-box" style="max-width:860px; width:96%; max-height:90vh; overflow-y:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:10px; margin-bottom:14px;">
+      <h3 style="margin:0; color:#1F4E78;" id="detalleTitulo">Detalle del Registro</h3>
+      <button type="button" class="atab-btn" style="padding:4px 10px;" onclick="cerrarModalDetalle()" aria-label="Cerrar detalle">✕</button>
+    </div>
+    <div id="detalleCuerpo"></div>
+  </div>
 </div>
-<section class="metrics" id="metrics" aria-label="Totales del rango"></section>
-<section class="surface" aria-labelledby="records-heading">
-<div class="head"><h2 id="records-heading">Registros por sala</h2><span class="muted" id="result" role="status"></span></div>
-<div class="results" id="results"></div>
-</section>
-</main>
+
+
 <script>
-const records=[
- {date:'2026-12-28',service:'Farmacia',site:'Farmacia Escalón · DEMO-F01',part:'F1',facts:{'Apertura oficial':'08:00','Apertura observada':'08:00','Puntualidad':'A tiempo'}},
- {date:'2026-12-28',service:'Farmacia',site:'Farmacia Escalón · DEMO-F01',part:'F2',arrivals:18,facts:{'Franja':'8:30–9:00','Llegadas':'18','Espera media':'6 min'}},
- {date:'2026-12-28',service:'Farmacia',site:'Farmacia Escalón · DEMO-F01',part:'F2',arrivals:12,facts:{'Franja':'9:00–9:30','Llegadas':'12','Espera media':'4 min'}},
- {date:'2026-12-28',service:'Farmacia',site:'Farmacia Escalón · DEMO-F01',part:'F3',facts:{'Hora de cierre':'17:00','Semáforo':'Verde','Estado operativo':'Sala funcionando normal'}},
- {date:'2026-12-27',service:'Laboratorio',site:'Laboratorio Centro · DEMO-L01',part:'F2',arrivals:24,facts:{'Franja':'9:00–9:30','Llegadas':'24','Espera media':'9 min'}},
- {date:'2026-12-27',service:'Laboratorio',site:'Laboratorio Centro · DEMO-L01',part:'F3',facts:{'Hora de cierre':'16:00','Semáforo':'Amarillo','Estado operativo':'Afluencia alta'}},
- {date:'2026-12-26',service:'Imágenes',site:'Imágenes Santa Tecla · DEMO-I01',part:'F1',facts:{'Apertura oficial':'07:30','Apertura observada':'07:35','Puntualidad':'Retraso de 5 min'}},
- {date:'2026-12-26',service:'Procedimientos',site:'Procedimientos Centro · DEMO-P01',part:'F2',arrivals:8,facts:{'Franja':'10:00–10:30','Llegadas':'8','Espera media':'5 min'}}
-];
-const titles={F1:'Apertura',F2:'Conteo por franja',F3:'Hallazgos y cierre'};
-const get=id=>document.getElementById(id);
-const make=(tag,text,style)=>{
- const node=document.createElement(tag);
- if(text)node.textContent=text;
- if(style)node.className=style;
- return node;
-};
-const key=text=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-function dateLabel(value){
- const [year,month,day]=value.split('-');
- return day+'/'+month+'/'+year;
+
+const fechaLocal=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/El_Salvador'});
+const hoy=fechaLocal.format(new Date());
+const normalizar=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function crearDatosMuestra(){
+  const servicios=['Laboratorio','Farmacia','Imágenes','Procedimientos'];
+  const sedes=['Centro','Santa Ana','San Miguel'];
+  const perfil=[1,2,5,10,18,30,43,49,46,38,31,22,15,10,8,7,5,4,4,3,2,1];
+  const f1=[],f2=[],f3=[];
+  const now=Date.now();
+  const hora=m=>Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
+  const ficha=values=>JSON.stringify(Object.entries(values).map(([label,valor])=>({label,valor})));
+  for(let dia=6;dia>=0;dia--){
+    const fecha=fechaLocal.format(new Date(now-dia*86400000));
+    servicios.forEach((servicio,s)=>{
+      sedes.forEach((sede,i)=>{
+        if((dia+s+i)%4===0)return;
+        const code='DEMO-'+['LAB','FAR','IMG','PRO'][s]+(i+1);
+        const base=[fecha+' 06:00',fecha,servicio,code,servicio+' '+sede+' · Demo','Zona de muestra','V-DEMO','Visitador de muestra'];
+        const tarde=(dia+s+i)%6===0;
+        f1.push([...base,'Visitador','',ficha({'Apertura oficial':'06:00','Apertura observada':tarde?'06:08':'06:00','Puntualidad':tarde?'Retraso de 1–15 min':'A tiempo','Personal presente':3+i,'Sistema funcionando':'Sí'}),'']);
+        perfil.forEach((peso,j)=>{
+          if((j+dia+i)%11===0)return;
+          const min=360+j*30;
+          const franja=hora(min)+'–'+hora(min+30);
+          const llegaron=Math.round(peso*(1-s*.19)+(i+dia)%5);
+          const a=Math.floor(llegaron*.44), b=Math.max(0,a+j%5-2);
+          const espera=3+Math.floor(llegaron/2);
+          const sinCupo=s&&llegaron>20&&(j+i)%4===0?2:0;
+          const abandonos=llegaron>20&&j%3===0?3:0;
+          f2.push([...base,franja,llegaron,a,b,espera,sinCupo,abandonos,'',ficha({'Franja':franja,'Llegaron':llegaron,'Fila :00':a,'Fila :30':b,'Espera (min)':espera,'Sin cupo':sinCupo,'Abandonos':abandonos}),'']);
+        });
+        const sem=(dia+s+i)%9===0?'Rojo':(dia+s+i)%4===0?'Amarillo':'Verde';
+        const problema=sem==='Rojo'?'Espera prolongada':sem==='Amarillo'?'Afluencia alta':'Sin problemas relevantes';
+        const nivel=sem==='Rojo'?'1 Crítico':sem==='Amarillo'?'2 Importante':'3 Menor';
+        f3.push([...base,problema,nivel,sem,'',ficha({'Hora real de cierre':'17:00','Problema observado':problema,'Severidad':nivel,'Semáforo':sem}),'']);
+      });
+    });
+  }
+  return {f1,f2,f3};
 }
-function render(){
- const start=get('start').value;
- const end=get('end').value;
- const service=get('service').value;
- const query=key(get('site').value);
- const inverted=start&&end&&start>end;
- const visible=inverted?[]:records.filter(record=>(!start||record.date>=start)&&(!end||record.date<=end)&&
-   (!service||record.service===service)&&key(record.site).includes(query));
- const totals=['F1','F2','F3'].map(part=>visible.filter(record=>record.part===part).length);
- totals.push(visible.reduce((sum,record)=>sum+(record.arrivals||0),0));
- get('metrics').replaceChildren(...['Aperturas','Franjas reportadas','Cierres','Llegadas'].map((name,index)=>{
-   const node=make('div','','metric');
-   node.append(make('strong',String(totals[index])),make('span',name));
-   return node;
- }));
- get('result').textContent=inverted?'Revisa el rango de fechas.':visible.length+' registros';
- get('results').replaceChildren(...visible.map(record=>{
-   const details=make('details');
-   const summary=make('summary');
-   const caption=make('div');
-   caption.append(make('strong',record.site),make('span',dateLabel(record.date)+' · '+record.service+' · '+record.part+' '+titles[record.part],'muted'));
-   const arrow=make('i','','disclose');
-   arrow.setAttribute('aria-hidden','true');
-   summary.append(caption,arrow);
-   const facts=make('dl','','facts');
-   for(const [label,value] of Object.entries(record.facts)){
-     const item=make('div');
-     item.append(make('dt',label),make('dd',value));
-     facts.append(item);
-   }
-   details.append(summary,facts);
-   return details;
- }));
- if(!visible.length&&!inverted)get('results').append(make('p','Sin registros para estos filtros.','muted'));
+function exportarExcelConsulta(){
+  if(typeof XLSX==='undefined'){alert('Excel no está disponible.');return;}
+  const get=id=>document.getElementById(id).value;
+  const servicio=get('filtroServicioDash'), sitio=normalizar(get('filtroSitioDash'));
+  const desde=get('filtroFechaDesde'), hasta=get('filtroFechaHasta');
+  const filtrar=filas=>filas.filter(r=>(servicio==='TODOS'||r[2]===servicio)&&
+    (!sitio||normalizar(r[3]).includes(sitio)||normalizar(r[4]).includes(sitio))&&(!desde||r[1]>=desde)&&(!hasta||r[1]<=hasta));
+  const libro=XLSX.utils.book_new();
+  const resumen=document.getElementById('tbody-resumen').closest('table');
+  const filasResumen=Array.from(resumen.rows,row=>Array.from(row.cells,c=>c.textContent.trim()).slice(0,8));
+  XLSX.utils.book_append_sheet(libro,XLSX.utils.aoa_to_sheet(filasResumen),'Resumen Consolidado');
+  const cols=['Fecha','Servicio','Código','Sitio','Visitador'];
+  const datos=r=>[r[1],r[2],r[3],r[4],r[7]];
+  const det=(r,i)=>JSON.parse(r[i]).map(x=>x.label+': '+x.valor).join(' | ');
+  for(const [nombre,columnas,filas] of [
+    ['F1 Apertura',['Rol','Respuestas'],filtrar(rawData.f1).map(r=>[...datos(r),r[8],det(r,10)])],
+    ['F2 Conteo por hora',['Franja','Llegaron','Fila :00','Fila :30','Espera (min)','Sin cupo','Abandonos','Respuestas'],filtrar(rawData.f2).map(r=>[...datos(r),...r.slice(8,15),det(r,16)])],
+    ['F3 Hallazgos y cierre',['Problema','Severidad','Semáforo','Respuestas'],filtrar(rawData.f3).map(r=>[...datos(r),...r.slice(8,11),det(r,12)])]
+  ]) XLSX.utils.book_append_sheet(libro,XLSX.utils.aoa_to_sheet([[...cols,...columnas],...filas]),nombre);
+  XLSX.writeFile(libro,'Visitas-Salas-Foco-demostracion.xlsx');
 }
-for(const id of ['start','end','service','site'])get(id).addEventListener('input',render);
-render();
+document.addEventListener('keydown',event=>{if(event.key==='Escape')cerrarModalDetalle()});
+document.getElementById('modalDetalle').addEventListener('click',event=>{if(event.target.id==='modalDetalle')cerrarModalDetalle()});
+  const rawData = crearDatosMuestra();
+  let chartFranjasInst = null, chartSemaforoInst = null;
+  let mxMetricaActual = 'llegaron';
+
+  function setFechaDashHoy() {
+    document.getElementById('filtroFechaDesde').value = hoy;
+    document.getElementById('filtroFechaHasta').value = hoy;
+    renderizarTablero();
+  }
+  function setFechaDashSemana() {
+    const d = new Date();
+    d.setDate(d.getDate() - 6);
+    const hace7 = fechaLocal.format(d);
+    document.getElementById('filtroFechaDesde').value = hace7;
+    document.getElementById('filtroFechaHasta').value = hoy;
+    renderizarTablero();
+  }
+  function limpiarFechaDash() {
+    document.getElementById('filtroFechaDesde').value = '';
+    document.getElementById('filtroFechaHasta').value = '';
+    renderizarTablero();
+  }
+  function cambiarMetricaMatriz(m, btn) {
+    mxMetricaActual = m;
+    document.querySelectorAll('#mxToggleGroup button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const nombres = {
+      llegaron: 'Pacientes que llegaron',
+      maxFila: 'Máximo de personas en fila (:00 / :30)',
+      sinCupo: '"No hay cupo" o reprogramados',
+      aban: 'Pacientes que se fueron sin atender'
+    };
+    document.getElementById('mxMetricLabel').textContent = 'Mostrando: ' + nombres[m];
+    renderizarTablero();
+  }
+
+  function cargarTablero(){renderizarTablero();}
+
+  function renderizarTablero() {
+    const fServ = document.getElementById('filtroServicioDash').value;
+    const fSitio = normalizar(document.getElementById('filtroSitioDash').value);
+    const fDesde = document.getElementById('filtroFechaDesde').value;
+    const fHasta = document.getElementById('filtroFechaHasta').value;
+
+    const filtrar = (arr) => arr.filter(r =>
+      (fServ === 'TODOS' || r[2] === fServ) &&
+      (!fSitio || normalizar(r[4]).includes(fSitio) || normalizar(r[3]).includes(fSitio)) &&
+      (!fDesde || r[1] >= fDesde) &&
+      (!fHasta || r[1] <= fHasta)
+    );
+
+    const f1 = filtrar(rawData.f1);
+    const f2 = filtrar(rawData.f2);
+    const f3 = filtrar(rawData.f3);
+
+    let totLlegaron = 0, totSinCupo = 0, totAbandonos = 0, maxFilaGlobal = 0, sumEspera = 0, cntEspera = 0;
+    const resumenSalas = {}, franjasMap = {}, matrizServ = {};
+    const serviciosLista = ['Laboratorio', 'Farmacia', 'Imágenes', 'Procedimientos'];
+    const srvStats = {};
+    serviciosLista.forEach(s => {
+      srvStats[s] = { llegaron: 0, picoFila: 0, sinCupo: 0, aban: 0, aperturas: 0, cierres: 0, rojo: 0, amarillo: 0 };
+      matrizServ[s] = {};
+    });
+
+    f1.forEach(r => {
+      if (srvStats[r[2]]) srvStats[r[2]].aperturas++;
+    });
+
+    f2.forEach(r => {
+      const serv = r[2], cod = r[3], sitio = r[4], franja = r[8];
+      const llegaron = Number(r[9]) || 0, f00 = Number(r[10]) || 0, f30 = Number(r[11]) || 0;
+      const esp = Number(r[12]) || 0, sinC = Number(r[13]) || 0, aban = Number(r[14]) || 0;
+      const maxF = Math.max(f00, f30);
+
+      totLlegaron += llegaron; totSinCupo += sinC; totAbandonos += aban;
+      maxFilaGlobal = Math.max(maxFilaGlobal, maxF);
+      if (esp > 0) { sumEspera += esp; cntEspera++; }
+
+      if (srvStats[serv]) {
+        srvStats[serv].llegaron += llegaron;
+        srvStats[serv].picoFila = Math.max(srvStats[serv].picoFila, maxF);
+        srvStats[serv].sinCupo += sinC;
+        srvStats[serv].aban += aban;
+
+        if (!matrizServ[serv][franja]) matrizServ[serv][franja] = { llegaron: 0, maxFila: 0, sinCupo: 0, aban: 0, count: 0 };
+        matrizServ[serv][franja].llegaron += llegaron;
+        matrizServ[serv][franja].maxFila = Math.max(matrizServ[serv][franja].maxFila, maxF);
+        matrizServ[serv][franja].sinCupo += sinC;
+        matrizServ[serv][franja].aban += aban;
+        matrizServ[serv][franja].count++;
+      }
+
+      const key = serv + '|' + cod + '|' + sitio;
+      if (!resumenSalas[key]) resumenSalas[key] = { serv, cod, sitio, llegaron: 0, sinC: 0, aban: 0, m00: 0, m30: 0, sumE: 0, cntE: 0 };
+      resumenSalas[key].llegaron += llegaron; resumenSalas[key].sinC += sinC; resumenSalas[key].aban += aban;
+      resumenSalas[key].m00 = Math.max(resumenSalas[key].m00, f00);
+      resumenSalas[key].m30 = Math.max(resumenSalas[key].m30, f30);
+      if (esp > 0) { resumenSalas[key].sumE += esp; resumenSalas[key].cntE++; }
+
+      if (!franjasMap[franja]) franjasMap[franja] = { llegaron: 0, aban: 0, sinC: 0 };
+      franjasMap[franja].llegaron += llegaron; franjasMap[franja].aban += aban; franjasMap[franja].sinC += sinC;
+    });
+
+    let verdes = 0, amarillos = 0, rojos = 0;
+    f3.forEach(r => {
+      const serv = r[2], sem = r[10] || '';
+      if (srvStats[serv]) srvStats[serv].cierres++;
+      if (sem.startsWith('Verde')) verdes++;
+      else if (sem.startsWith('Amarillo')) { amarillos++; if (srvStats[serv]) srvStats[serv].amarillo++; }
+      else if (sem.startsWith('Rojo')) { rojos++; if (srvStats[serv]) srvStats[serv].rojo++; }
+    });
+
+    // Hero & Cobertura
+    const totalReg = f1.length + f2.length + f3.length;
+    const lblRango = (fDesde && fHasta)
+      ? (fDesde === fHasta ? `(${fDesde})` : `(${fDesde} al ${fHasta})`)
+      : (fDesde ? `(Desde ${fDesde})` : (fHasta ? `(Hasta ${fHasta})` : '(Histórico completo)'));
+    document.getElementById('dashHeroTitle').textContent =
+      `Consolidado Operativo · ${fServ === 'TODOS' ? '4 Servicios' : fServ} ${lblRango}`;
+    document.getElementById('dashHeroSub').textContent =
+      `${totalReg} registros totales (${f1.length} aperturas F1 · ${f2.length} conteos F2 · ${f3.length} cierres F3) · ${Object.keys(resumenSalas).length} sitios monitoreados.`;
+
+    let sOk = 0, sAt = 0, sCr = 0, sSin = 0;
+    const cardsHtml = serviciosLista.map(s => {
+      const st = srvStats[s];
+      const tieneDatos = (st.llegaron + st.aperturas + st.cierres) > 0;
+      let estado = 'sin', badgeTxt = 'Sin dato', colorBorde = '#94a3b8', badgeClass = 'badge';
+      if (tieneDatos) {
+        if (st.rojo > 0 || st.aban >= 5 || st.sinCupo >= 5) {
+          estado = 'critico'; badgeTxt = 'Crítico'; colorBorde = '#dc2626'; badgeClass = 'badge b-rojo'; sCr++;
+        } else if (st.amarillo > 0 || st.aban > 0 || st.sinCupo > 0) {
+          estado = 'atencion'; badgeTxt = 'Atención'; colorBorde = '#d97706'; badgeClass = 'badge b-amarillo'; sAt++;
+        } else {
+          estado = 'ok'; badgeTxt = 'OK'; colorBorde = '#16a34a'; badgeClass = 'badge b-verde'; sOk++;
+        }
+      } else {
+        sSin++;
+      }
+
+      return `
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:5px solid ${colorBorde}; border-radius:12px; padding:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong style="font-size:0.98rem;">${s}</strong>
+            <span class="${badgeClass}">${badgeTxt}</span>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:4px; text-align:center; margin-bottom:8px;">
+            <div style="background:#fff; padding:6px 2px; border-radius:6px; border:1px solid #e2e8f0;"><strong>${st.llegaron}</strong><div style="font-size:0.68rem;color:#64748b;">Llegaron</div></div>
+            <div style="background:#fff; padding:6px 2px; border-radius:6px; border:1px solid #e2e8f0;"><strong>${st.picoFila}</strong><div style="font-size:0.68rem;color:#64748b;">Pico fila</div></div>
+            <div style="background:#fff; padding:6px 2px; border-radius:6px; border:1px solid #e2e8f0;"><strong>${st.sinCupo}</strong><div style="font-size:0.68rem;color:#64748b;">Sin cupo</div></div>
+            <div style="background:#fff; padding:6px 2px; border-radius:6px; border:1px solid #e2e8f0;"><strong>${st.aban}</strong><div style="font-size:0.68rem;color:#64748b;">Abandonos</div></div>
+          </div>
+          <div style="font-size:0.76rem; color:#475569; display:flex; justify-content:space-between;">
+            <span>Aperturas F1: <b>${st.aperturas}</b></span>
+            <span>Cierres F3: <b>${st.cierres}</b></span>
+          </div>
+        </div>`;
+    }).join('');
+    document.getElementById('dashServiceCards').innerHTML = cardsHtml;
+
+    document.getElementById('dashStatusBar').innerHTML = [
+      ['#dc2626', sCr], ['#d97706', sAt], ['#16a34a', sOk], ['#cbd5e1', sSin]
+    ].map(([col, n]) => `<div style="width:${(n/4)*100}%; background:${col};"></div>`).join('');
+
+    document.getElementById('dashStatusLegend').innerHTML = [
+      ['#16a34a', 'OK', sOk], ['#d97706', 'Atención', sAt], ['#dc2626', 'Crítico', sCr], ['#94a3b8', 'Sin registro', sSin]
+    ].map(([col, lb, n]) => `<span style="display:inline-flex;align-items:center;gap:5px;"><i style="width:8px;height:8px;border-radius:50%;background:${col};display:inline-block;"></i>${lb}: <b>${n}</b></span>`).join('');
+
+    // KPIs
+    document.getElementById('kpi-llegaron').textContent = totLlegaron;
+    document.getElementById('kpi-maxfila').textContent = maxFilaGlobal;
+    document.getElementById('kpi-sincupo').textContent = totSinCupo;
+    document.getElementById('kpi-abandonos').textContent = totAbandonos;
+    document.getElementById('kpi-espera').textContent = (cntEspera ? Math.round(sumEspera / cntEspera) : 0) + ' min';
+    document.getElementById('kpi-visitas').textContent = `${f1.length} / ${f3.length}`;
+
+    // Matriz Horaria (30 min)
+    const franjasUsadas = Object.keys(franjasMap).sort((a, b) => { const f = s => { const m = String(s).match(/^(\d+):(\d+)/); return m ? Number(m[1])*60+Number(m[2]) : 9999; }; return f(a) - f(b); });
+    if (franjasUsadas.length === 0) {
+      document.getElementById('dashMatrizWrap').innerHTML = '<div style="padding:20px;text-align:center;color:#64748b;">Aún no hay registros en F2 para construir la matriz horaria.</div>';
+    } else {
+      let mxHtml = '<table><thead><tr><th style="text-align:left;">Servicio</th>' +
+        franjasUsadas.map(fr => `<th style="text-align:center;">${fr}</th>`).join('') +
+        '<th style="text-align:center;">Total</th></tr></thead><tbody>';
+      serviciosLista.forEach(s => {
+        let totalFila = 0;
+        mxHtml += `<tr><td><strong>${s}</strong></td>` + franjasUsadas.map(fr => {
+          const cell = matrizServ[s][fr];
+          if (!cell) return '<td style="text-align:center;color:#cbd5e1;">·</td>';
+          const val = cell[mxMetricaActual] || 0;
+          totalFila = mxMetricaActual === 'maxFila' ? Math.max(totalFila,val) : totalFila+val;
+          const bg = (cell.aban > 0 || cell.sinCupo > 0) ? '#fef3c7' : '#dcfce7';
+          const col = (cell.aban > 0 || cell.sinCupo > 0) ? '#92400e' : '#166534';
+          return `<td style="text-align:center;"><span style="background:${bg};color:${col};font-weight:700;padding:3px 7px;border-radius:6px;display:inline-block;">${val}</span></td>`;
+        }).join('') + `<td style="text-align:center;"><strong>${totalFila}</strong></td></tr>`;
+      });
+      mxHtml += '</tbody></table>';
+      document.getElementById('dashMatrizWrap').innerHTML = mxHtml;
+    }
+
+    // Tabla Resumen por Sitio (clic en sitio abre historial completo 360° de ese sitio)
+    document.getElementById('tbody-resumen').innerHTML = Object.values(resumenSalas).map(s => {
+      const argServ = encodeURIComponent(s.serv);
+      const argCod = encodeURIComponent(s.cod);
+      const argNom = encodeURIComponent(s.sitio);
+      return `<tr class="row-click" onclick="abrirHistorialSitio('${argServ}','${argCod}','${argNom}','')">
+        <td>${s.serv}</td>
+        <td>${s.cod}</td>
+        <td><span class="site-link">${s.sitio}</span></td>
+        <td><strong>${s.llegaron}</strong></td>
+        <td>${s.sinC}</td>
+        <td>${s.aban}</td>
+        <td>${s.m00} / ${s.m30}</td>
+        <td>${s.cntE ? Math.round(s.sumE / s.cntE) + ' min' : '0 min'}</td>
+        <td><button type="button" class="btn-edit" style="padding:3px 8px;font-size:0.74rem;">Ver día ↗</button></td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="9" style="text-align:center;color:#64748b;">Sin datos en F2</td></tr>';
+
+    // 1. Tabla Aperturas F1 (con scroll)
+    document.getElementById('tbody-aperturas').innerHTML = f1.slice().reverse().map(r => {
+      const fotoUrl = r[9] || '';
+      const tieneFoto = fotoUrl.startsWith('http');
+      const argServ = encodeURIComponent(r[2]);
+      const argCod = encodeURIComponent(r[3]);
+      const argNom = encodeURIComponent(r[4]);
+      const rowJson = JSON.stringify(r).replace(/'/g, "&#39;");
+      return `<tr class="row-click">
+        <td>${r[1]}</td>
+        <td>${r[2]}</td>
+        <td onclick="abrirHistorialSitio('${argServ}','${argCod}','${argNom}','${r[1]}')"><span class="site-link">${r[4]}</span></td>
+        <td>${r[7]}</td>
+        <td>${r[8]}</td>
+        <td>${tieneFoto ? '<a href="' + fotoUrl + '" target="_blank">📷 Foto</a>' : '—'}</td>
+        <td><button type="button" class="btn-edit" style="padding:3px 8px;font-size:0.74rem;" onclick='abrirDetalleRegistro("F1 · Apertura", ${rowJson}, 10, 9)'>Ficha</button></td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="7" style="text-align:center;color:#64748b;">Sin aperturas registradas</td></tr>';
+
+    // 2. Tabla Conteos por Cada Media Hora F2 (con scroll)
+    document.getElementById('tbody-f2-lista').innerHTML = f2.slice().reverse().map(r => {
+      const fotoUrl = r[15] || '';
+      const tieneFoto = fotoUrl.startsWith('http');
+      const argServ = encodeURIComponent(r[2]);
+      const argCod = encodeURIComponent(r[3]);
+      const argNom = encodeURIComponent(r[4]);
+      const rowJson = JSON.stringify(r).replace(/'/g, "&#39;");
+      return `<tr class="row-click">
+        <td>${r[1]}</td>
+        <td><strong>${r[8]}</strong></td>
+        <td>${r[2]}</td>
+        <td onclick="abrirHistorialSitio('${argServ}','${argCod}','${argNom}','${r[1]}')"><span class="site-link">${r[4]}</span></td>
+        <td><strong>${r[9]}</strong></td>
+        <td>${r[10]} / ${r[11]}</td>
+        <td>${r[12]} min</td>
+        <td>${r[13]}</td>
+        <td>${r[14]}</td>
+        <td>${tieneFoto ? '<a href="' + fotoUrl + '" target="_blank">📷 Foto</a>' : '—'}</td>
+        <td><button type="button" class="btn-edit" style="padding:3px 8px;font-size:0.74rem;" onclick='abrirDetalleRegistro("F2 · Conteo 30m (${r[8]})", ${rowJson}, 16, 15)'>Ficha</button></td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="11" style="text-align:center;color:#64748b;">Sin conteos por media hora registrados</td></tr>';
+
+    // 3. Tabla Hallazgos F3 (con scroll)
+    document.getElementById('tbody-hallazgos').innerHTML = f3.slice().reverse().map(r => {
+      const sem = r[10] || '';
+      let bClass = 'b-verde';
+      if (sem.startsWith('Amarillo')) bClass = 'b-amarillo';
+      else if (sem.startsWith('Rojo')) bClass = 'b-rojo';
+      const fotoUrl = r[11] || '';
+      const tieneFoto = fotoUrl.startsWith('http');
+      const argServ = encodeURIComponent(r[2]);
+      const argCod = encodeURIComponent(r[3]);
+      const argNom = encodeURIComponent(r[4]);
+      const rowJson = JSON.stringify(r).replace(/'/g, "&#39;");
+      return `<tr class="row-click">
+        <td>${r[1]}</td>
+        <td>${r[2]}</td>
+        <td onclick="abrirHistorialSitio('${argServ}','${argCod}','${argNom}','${r[1]}')"><span class="site-link">${r[4]}</span></td>
+        <td>${r[7]}</td>
+        <td>${r[8]}</td>
+        <td>${r[9]}</td>
+        <td><span class="badge ${bClass}">${sem.split(':')[0]}</span></td>
+        <td>${tieneFoto ? '<a href="' + fotoUrl + '" target="_blank">📷 Foto</a>' : '—'}</td>
+        <td><button type="button" class="btn-edit" style="padding:3px 8px;font-size:0.74rem;" onclick='abrirDetalleRegistro("F3 · Hallazgos y Cierre", ${rowJson}, 12, 11)'>Ficha</button></td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="9" style="text-align:center;color:#64748b;">Sin cierres registrados</td></tr>';
+
+        // Ordenar franjas cronológicamente (ej. 5:00 antes de 10:00)
+    const ordenarFranja = (a, b) => {
+      const minDe = s => {
+        const m = String(s).match(/^(\d+):(\d+)/);
+        return m ? (Number(m[1]) * 60 + Number(m[2])) : 9999;
+      };
+      return minDe(a) - minDe(b);
+    };
+
+    const labelsF = Object.keys(franjasMap).sort(ordenarFranja);
+    if(typeof Chart !== 'function'){
+      document.querySelectorAll('.chart-box').forEach(box=>{if(!box.querySelector('.chart-empty')){const p=document.createElement('p');p.className='chart-empty';p.textContent='El gráfico no está disponible. Consulta la matriz y las tablas.';box.append(p)}});
+      return;
+    }
+    if (chartFranjasInst) chartFranjasInst.destroy();
+    chartFranjasInst = new Chart(document.getElementById('chartFranjas'), {
+      type: 'bar',
+      data: {
+        labels: labelsF,
+        datasets: [
+          { label: 'Llegaron', data: labelsF.map(k => franjasMap[k].llegaron), backgroundColor: '#1F4E78', borderRadius: 4 },
+          { label: 'Sin cupo', data: labelsF.map(k => franjasMap[k].sinC), backgroundColor: '#f59e0b', borderRadius: 4 },
+          { label: 'Abandonos', data: labelsF.map(k => franjasMap[k].aban), backgroundColor: '#dc2626', borderRadius: 4 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'top' } },
+        scales: { y: { beginAtZero: true } }
+      }
+    });
+
+    if (chartSemaforoInst) chartSemaforoInst.destroy();
+    chartSemaforoInst = new Chart(document.getElementById('chartSemaforo'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Verde (' + verdes + ')', 'Amarillo (' + amarillos + ')', 'Rojo (' + rojos + ')'],
+        datasets: [{ data: [verdes, amarillos, rojos], backgroundColor: ['#16a34a', '#f59e0b', '#dc2626'], borderWidth: 2 }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '62%',
+        plugins: { legend: { position: 'bottom' } }
+      }
+    });
+  }
+
+  function abrirDetalleRegistro(titulo, fila, idxJson, idxFoto) {
+    document.getElementById('detalleTitulo').textContent = `${titulo} · ${fila[4]} (${fila[1]})`;
+    let htmlDet = `<p style="font-size:0.84rem;color:#475569;margin-top:0;"><strong>Servicio:</strong> ${fila[2]} | <strong>Visitador:</strong> ${fila[7]} (${fila[6]})</p>`;
+    try {
+      const resp = JSON.parse(fila[idxJson] || '[]');
+      htmlDet += '<table style="width:100%;border-collapse:collapse;font-size:0.84rem;">' +
+        resp.map(x => `<tr><td style="padding:7px;border-bottom:1px solid #e2e8f0;color:#475569;width:55%;"><strong>${x.label}</strong></td><td style="padding:7px;border-bottom:1px solid #e2e8f0;">${x.valor ?? '—'}</td></tr>`).join('') +
+        '</table>';
+    } catch (e) {}
+
+    const fotoUrl = fila[idxFoto] || '';
+    if (fotoUrl.startsWith('http')) {
+      htmlDet += `<div style="margin-top:14px;padding:12px;background:#f8fafc;border-radius:8px;text-align:center;">
+        <a href="${fotoUrl}" target="_blank" class="btn-add" style="text-decoration:none;display:inline-block;">📷 Abrir fotografía de evidencia en Google Drive ↗</a>
+      </div>`;
+    }
+    document.getElementById('detalleCuerpo').innerHTML = htmlDet;
+    document.getElementById('modalDetalle').classList.add('open');
+  }
+
+  function cerrarModalDetalle() {
+    document.getElementById('modalDetalle').classList.remove('open');
+  }
+
+  /* ---------- HISTORIAL COMPLETO POR SITIO (UN DÍA A LA VEZ + BLOQUES DE 30 MIN) ---------- */
+  function abrirHistorialSitio(encServ, encCod, encNom, fechaInicial) {
+    const serv = decodeURIComponent(encServ);
+    const cod = decodeURIComponent(encCod);
+    const nom = decodeURIComponent(encNom);
+
+    const coincideSitio = (r) => r[2] === serv && r[4] === nom && (!cod || r[3] === cod);
+
+    const f1Sitio = rawData.f1.filter(coincideSitio);
+    const f2Sitio = rawData.f2.filter(coincideSitio);
+    const f3Sitio = rawData.f3.filter(coincideSitio);
+
+    // Obtener todas las fechas únicas en las que este sitio tiene registros (ordenadas de más reciente a más antigua)
+    const fechasSet = new Set();
+    f1Sitio.forEach(r => { if (r[1]) fechasSet.add(r[1]); });
+    f2Sitio.forEach(r => { if (r[1]) fechasSet.add(r[1]); });
+    f3Sitio.forEach(r => { if (r[1]) fechasSet.add(r[1]); });
+
+    const fechasOrdenadas = Array.from(fechasSet).sort().reverse();
+    if (fechasOrdenadas.length === 0) {
+      document.getElementById('detalleTitulo').textContent = `${nom} · Sin historial`;
+      document.getElementById('detalleCuerpo').innerHTML = '<p style="color:#64748b;">No hay registros disponibles para este sitio.</p>';
+      document.getElementById('modalDetalle').classList.add('open');
+      return;
+    }
+
+    const filtroGlobalFecha = document.getElementById('filtroFechaHasta').value || document.getElementById('filtroFechaDesde').value;
+    const fechaActiva = (fechaInicial && fechasOrdenadas.includes(fechaInicial))
+      ? fechaInicial
+      : ((filtroGlobalFecha && fechasOrdenadas.includes(filtroGlobalFecha)) ? filtroGlobalFecha : fechasOrdenadas[0]);
+
+    window._histSitioCtx = { serv, cod, nom, fechasOrdenadas, f1Sitio, f2Sitio, f3Sitio };
+    renderizarDiaHistorialSitio(fechaActiva);
+    document.getElementById('modalDetalle').classList.add('open');
+  }
+
+  function renderizarDiaHistorialSitio(fechaSel) {
+    const ctx = window._histSitioCtx;
+    if (!ctx) return;
+
+    const idxFecha = ctx.fechasOrdenadas.indexOf(fechaSel);
+    const fechaAnterior = (idxFecha < ctx.fechasOrdenadas.length - 1) ? ctx.fechasOrdenadas[idxFecha + 1] : null;
+    const fechaSiguiente = (idxFecha > 0) ? ctx.fechasOrdenadas[idxFecha - 1] : null;
+
+    document.getElementById('detalleTitulo').textContent = `🏥 ${ctx.nom} (${ctx.serv})`;
+
+    const f1Dia = ctx.f1Sitio.filter(r => r[1] === fechaSel);
+    const f2Dia = ctx.f2Sitio.filter(r => r[1] === fechaSel).sort((a, b) => { const f = s => { const m = String(s).match(/^(\d+):(\d+)/); return m ? Number(m[1])*60+Number(m[2]) : 9999; }; return f(a[8]) - f(b[8]); });
+    const f3Dia = ctx.f3Sitio.filter(r => r[1] === fechaSel);
+
+    // KPIs rápidos de este sitio en este día
+    let lleg = 0, sinC = 0, aban = 0, maxF = 0;
+    f2Dia.forEach(r => {
+      lleg += Number(r[9]) || 0;
+      maxF = Math.max(maxF, Number(r[10]) || 0, Number(r[11]) || 0);
+      sinC += Number(r[13]) || 0;
+      aban += Number(r[14]) || 0;
+    });
+
+    // Selector de días del sitio (para navegar día por día sucesivamente)
+    const pillsDias = ctx.fechasOrdenadas.map(f => {
+      const act = (f === fechaSel);
+      return `<button type="button" onclick="renderizarDiaHistorialSitio('${f}')"
+        style="padding:5px 10px; border-radius:8px; border:1px solid ${act ? '#1F4E78' : '#cbd5e1'}; background:${act ? '#1F4E78' : '#fff'}; color:${act ? '#fff' : '#334155'}; font-weight:600; font-size:0.78rem; cursor:pointer;">
+        📅 ${f}
+      </button>`;
+    }).join('');
+
+    let html = `
+      <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:12px; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <span style="font-size:0.82rem; color:#475569;"><strong>Código:</strong> ${ctx.cod || '—'} · <strong>Días con visita:</strong> ${ctx.fechasOrdenadas.length}</span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="atab-btn" style="padding:4px 10px; font-size:0.78rem;" ${fechaAnterior ? `onclick="renderizarDiaHistorialSitio('${fechaAnterior}')"` : 'disabled'}>‹ Día anterior</button>
+            <button type="button" class="atab-btn" style="padding:4px 10px; font-size:0.78rem;" ${fechaSiguiente ? `onclick="renderizarDiaHistorialSitio('${fechaSiguiente}')"` : 'disabled'}>Día siguiente ›</button>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">${pillsDias}</div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px; text-align:center; margin-bottom:16px;">
+        <div style="background:#eff6ff; padding:8px; border-radius:8px; border:1px solid #bfdbfe;"><div style="font-size:0.7rem;color:#1e40af;font-weight:700;">LLEGARON (DÍA)</div><strong style="font-size:1.2rem;">${lleg}</strong></div>
+        <div style="background:#fef3c7; padding:8px; border-radius:8px; border:1px solid #fde68a;"><div style="font-size:0.7rem;color:#92400e;font-weight:700;">PICO EN FILA</div><strong style="font-size:1.2rem;">${maxF}</strong></div>
+        <div style="background:#fee2e2; padding:8px; border-radius:8px; border:1px solid #fecaca;"><div style="font-size:0.7rem;color:#991b1b;font-weight:700;">SIN CUPO</div><strong style="font-size:1.2rem;">${sinC}</strong></div>
+        <div style="background:#fee2e2; padding:8px; border-radius:8px; border:1px solid #fecaca;"><div style="font-size:0.7rem;color:#991b1b;font-weight:700;">ABANDONOS</div><strong style="font-size:1.2rem;">${aban}</strong></div>
+      </div>
+    `;
+
+    // BLOQUE 1: F1 APERTURA DEL DÍA
+    html += `<h4 style="margin:12px 0 6px; color:#1F4E78; border-bottom:1px solid #e2e8f0; padding-bottom:4px;">1. F1 · Apertura (${f1Dia.length})</h4>`;
+    if (f1Dia.length === 0) {
+      html += `<p style="font-size:0.82rem; color:#64748b;">Sin registro de apertura en esta fecha.</p>`;
+    } else {
+      f1Dia.forEach(r => {
+        let det = '';
+        try {
+          const arr = JSON.parse(r[10] || '[]');
+          det = arr.map(x => `<span style="display:inline-block;background:#f1f5f9;padding:3px 7px;border-radius:5px;margin:2px;font-size:0.78rem;"><b>${x.label}:</b> ${x.valor ?? '—'}</span>`).join('');
+        } catch (e) {}
+        const foto = (r[9] && r[9].startsWith('http')) ? `<div style="margin-top:6px;"><a href="${r[9]}" target="_blank" style="font-size:0.8rem;font-weight:600;color:#0f766e;">📷 Ver foto de apertura ↗</a></div>` : '';
+        html += `<div style="border:1px solid #e2e8f0; border-radius:8px; padding:10px; margin-bottom:8px; background:#fff;">
+          <div style="font-size:0.82rem; margin-bottom:6px;"><strong>Visitador:</strong> ${r[7]} (${r[8]})</div>
+          <div>${det}</div>${foto}
+        </div>`;
+      });
+    }
+
+    // BLOQUE 2: F2 REPORTES POR CADA MEDIA HORA DEL DÍA
+    html += `<h4 style="margin:16px 0 6px; color:#1F4E78; border-bottom:1px solid #e2e8f0; padding-bottom:4px;">2. F2 · Reportes por Cada Media Hora (${f2Dia.length} franjas)</h4>`;
+    if (f2Dia.length === 0) {
+      html += `<p style="font-size:0.82rem; color:#64748b;">Sin reportes de media hora en esta fecha.</p>`;
+    } else {
+      html += `<div class="table-wrap" style="max-height:240px; margin-bottom:12px;">
+        <table>
+          <thead>
+            <tr><th>Franja (30m)</th><th>Llegaron</th><th>Fila :00/:30</th><th>Espera</th><th>Sin Cupo</th><th>Abandonos</th><th>Visitador</th><th>Foto</th><th>Detalle</th></tr>
+          </thead>
+          <tbody>
+            ${f2Dia.map(r => {
+              const foto = (r[15] && r[15].startsWith('http')) ? `<a href="${r[15]}" target="_blank">📷 Ver</a>` : '—';
+              let detalleStr = '';
+              try {
+                const arr = JSON.parse(r[16] || '[]');
+                detalleStr = arr.map(x => `${x.label}: ${x.valor ?? '-'}`).join(' | ');
+              } catch (e) {}
+              return `<tr>
+                <td><strong>${r[8]}</strong></td>
+                <td><strong>${r[9]}</strong></td>
+                <td>${r[10]} / ${r[11]}</td>
+                <td>${r[12]} min</td>
+                <td>${r[13]}</td>
+                <td>${r[14]}</td>
+                <td>${r[7]}</td>
+                <td>${foto}</td>
+                <td style="font-size:0.75rem; max-width:220px;">${detalleStr}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>`;
+    }
+
+    // BLOQUE 3: F3 HALLAZGOS Y CIERRE DEL DÍA
+    html += `<h4 style="margin:16px 0 6px; color:#1F4E78; border-bottom:1px solid #e2e8f0; padding-bottom:4px;">3. F3 · Hallazgos y Cierre (${f3Dia.length})</h4>`;
+    if (f3Dia.length === 0) {
+      html += `<p style="font-size:0.82rem; color:#64748b;">Sin registro de cierre en esta fecha.</p>`;
+    } else {
+      f3Dia.forEach(r => {
+        let det = '';
+        try {
+          const arr = JSON.parse(r[12] || '[]');
+          det = arr.map(x => `<span style="display:inline-block;background:#f1f5f9;padding:3px 7px;border-radius:5px;margin:2px;font-size:0.78rem;"><b>${x.label}:</b> ${x.valor ?? '—'}</span>`).join('');
+        } catch (e) {}
+        const foto = (r[11] && r[11].startsWith('http')) ? `<div style="margin-top:6px;"><a href="${r[11]}" target="_blank" style="font-size:0.8rem;font-weight:600;color:#0f766e;">📷 Ver foto de cierre ↗</a></div>` : '';
+        html += `<div style="border:1px solid #e2e8f0; border-radius:8px; padding:10px; margin-bottom:8px; background:#fff;">
+          <div style="font-size:0.82rem; margin-bottom:6px;"><strong>Semáforo:</strong> ${r[10]} · <strong>Severidad:</strong> ${r[9]} · <strong>Visitador:</strong> ${r[7]}</div>
+          <div>${det}</div>${foto}
+        </div>`;
+      });
+    }
+
+    document.getElementById('detalleCuerpo').innerHTML = html;
+  }
+
+
+
+  cargarTablero();
 </script></body></html>
