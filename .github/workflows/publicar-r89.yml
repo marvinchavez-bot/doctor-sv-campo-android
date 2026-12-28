@@ -1,0 +1,20 @@
+name: Publicar APK firmada Doctor SV 10.0.0.38
+on:
+  push:
+    branches: [release/10.0.0.38-r89]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verificar y publicar APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum --check release-apk/checksum.txt
+          gh release create v10.0.0.38-r89 release-apk/DoctorSV-Campo-10.0.0.38-r89.apk --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --title "Doctor SV Campo 10.0.0.38" --notes "Incluye Visitas Salas Foco, filtros de departamento y sucursal, y un botón de descarga con mayor contraste."
+
