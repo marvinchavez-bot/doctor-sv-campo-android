@@ -2082,7 +2082,7 @@ paintIncidentAlerts=function(){const count=document.getElementById('inc-count');
 function qaLoadingHTML(label){return '<section class="card qa-query-state" role="status"><span class="action-status-spinner" aria-hidden="true"></span><p>'+esc(label)+'</p></section>';}
 function qaQueryError(root,error,retry){const box=document.getElementById(root);if(!box)return;box.innerHTML='<section class="card qa-query-error" role="alert"><h3>No se pudo cargar la información</h3><p>'+esc(error.message||'La consulta no se completó. Intenta nuevamente.')+'</p><button type="button" class="outline" data-qa-retry="'+retry+'">Reintentar</button></section>';}
 axLoad=async function(){const seq=++axSequence,session=token,query=JSON.parse(JSON.stringify(axFilters));axNarrative='';const root=document.getElementById('ax-root');if(root&&!axReport)root.innerHTML=qaLoadingHTML('Consultando el tablero ejecutivo…');try{const report=await axCall('analytics',query);if(seq!==axSequence||session!==token||view!=='ejecutivo')return;axReport=report;axDirty=JSON.stringify(query)!==JSON.stringify(axFilters);axPaint();qaDecorate();}catch(error){if(seq===axSequence&&session===token&&view==='ejecutivo')qaQueryError('ax-root',error,'executive');}};
-const qaHubLoadBefore=hubLoad;hubLoad=async function(...args){const session=token,which=view,root=document.getElementById('hub-content');if(root&&!root.children.length)root.innerHTML=qaLoadingHTML('Consultando información…');try{const result=await qaHubLoadBefore(...args);if(session===token&&which===view){const status=document.getElementById('hub-status')?.textContent;if(root?.querySelector('.qa-query-state')&&status&&!/^Actualizado/.test(status))qaQueryError('hub-content',Error(status),'hub');qaDecorate();}return result;}catch(error){if(session===token&&which===view)qaQueryError('hub-content',error,'hub');}};
+const qaHubLoadBefore=hubLoad;hubLoad=async function(...args){const session=token,which=view,root=document.getElementById('hub-content');if(root&&!root.children.length)root.innerHTML=qaLoadingHTML('Consultando información…');try{const result=await qaHubLoadBefore(...args);if(session===token&&which===view){const status=document.getElementById('hub-status');const message=status?.textContent?.trim();if(root?.querySelector('.qa-query-state')&&status?.getAttribute('aria-busy')!=='true'&&message&&!/^(Actualizado|Consultando|Cargando)/i.test(message))qaQueryError('hub-content',Error(message),'hub');qaDecorate();}return result;}catch(error){if(session===token&&which===view)qaQueryError('hub-content',error,'hub');}};
 document.addEventListener('click',event=>{const b=event.target.closest('[data-qa-retry]');if(!b)return;if(b.dataset.qaRetry==='executive')void axLoad();else void hubLoad();});
 
 const qaUsersViewBefore=usersView;usersView=function(...args){let html=qaUsersViewBefore(...args).replace('Usuario de acceso = ID de personal. Claves temporales con cambio obligatorio.','Accede con el ID de personal o con el usuario alternativo. Ambos usan la misma contraseña.');for(const user of state.users||[]){const id=String(user.Empleado_ID||user.Username||'').toUpperCase();html=html.replace('<td><strong>'+esc(user.Username)+'</strong></td>','<td><strong>'+esc(id)+'</strong><small>Usuario: '+esc(user.Username||id)+(user.Usuario_Alterno?' · '+esc(user.Usuario_Alterno):'')+'</small></td>');}return html;};
@@ -3534,8 +3534,7 @@ html.dsv-web-sidebar28 .dsv-loading-logo small{font-size:14px;color:var(--web-te
    const pending=view==='hubAnalytics'?
     content?.querySelector('#hub-status')?.getAttribute('aria-busy')==='true':
     /^Consultando (permisos|solicitudes)\b/i.test(content?.querySelector('#pa-status')?.textContent.trim()||'');
-   if(!pending)screen.analyticsOverlayExpired=false;
-   return pending&&!screen.analyticsOverlayExpired;
+   return pending;
   }
   return screen.pending>0||hasLoadingMessage(dialog?.open?modalBody:content);
  }
@@ -3560,15 +3559,7 @@ html.dsv-web-sidebar28 .dsv-loading-logo small{font-size:14px;color:var(--web-te
    loadLogo.replaceChildren(icon,loadLabel);
    loadLogo.hidden=false;
    attachLoadLogo();
-   if(!dialog?.open&&['hubAnalytics','analiticaPermisosWeb'].includes(view)){
-    // A long query remains visible inline without masking the whole report.
-    const screen=loadView;
-    analyticsOverlayTimer=setTimeout(()=>{
-     if(screen!==loadView)return;
-     screen.analyticsOverlayExpired=true;
-     updateLoadLogo();
-    },5000);
-   }
+
   },380);
  }
  // Cada promesa termina en la misma pantalla en la que empezó.
