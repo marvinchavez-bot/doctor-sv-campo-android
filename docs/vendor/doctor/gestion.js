@@ -3966,3 +3966,43 @@ async function refreshFieldStatus51(session,which){
 
 
 
+
+const renderBeforeBranchVisits=render;
+render=function(...args){
+ const result=renderBeforeBranchVisits(...args);
+ if(!window.DoctorAPK&&!window.DoctorAndroid&&view==='hubTrack'&&['admin','monitoreo'].includes(state?.user?.accessRole||state?.user?.role)){
+  const anchor=document.getElementById('hub-status');
+  if(anchor&&!document.getElementById('branch-visits')){
+   anchor.insertAdjacentHTML('beforebegin',hubCard('Visitas por sucursal','<form id="branch-visits" class="row"><label>Sucursal<input name="branch" list="branch-visit-options" placeholder="Busca por nombre o código" autocomplete="off" required></label><datalist id="branch-visit-options"></datalist><label>Fecha<input type="date" name="date" required value="'+esc(state.today)+'"></label><button type="submit">Consultar</button></form><div id="branch-visit-results" aria-live="polite"></div>'));
+   const options=document.getElementById('branch-visit-options');
+   for(const branch of state.branches||[]){
+    const id=String(branch.key||'').split(':').pop();
+    if(!id)continue;
+    const option=document.createElement('option');
+    option.value=[branch.Nombre,branch.zone||branch.Departamento,branch.Codigo||id].filter(Boolean).join(' · ');
+    option.dataset.id=id;
+    options.append(option);
+   }
+  }
+ }
+ return result;
+};
+document.addEventListener('submit',async event=>{
+ const form=event.target;
+ if(form.id!=='branch-visits')return;
+ event.preventDefault();
+ const results=document.getElementById('branch-visit-results');
+ const field=form.elements.branch,date=form.elements.date.value,session=token;
+ const option=Array.from(field.list.options).find(item=>item.value===field.value);
+ if(!option){results.textContent='Selecciona una sucursal de la lista.';field.focus();return;}
+ const button=form.querySelector('button');
+ button.disabled=true;
+ results.textContent='Consultando visitas…';
+ try{
+  const rows=await api('branchVisitMarks',{branchId:option.dataset.id,date});
+  if(!form.isConnected||session!==token)return;
+  results.innerHTML=rows.length?hubTable(['Código','Nombre','Rol','Hora de marcación'],rows.map(row=>'<tr><td>'+esc(row.codigo)+'</td><td>'+esc(row.nombre)+'</td><td>'+(row.rol==='supervisor'?'Supervisor':'Visitador')+'</td><td>'+esc(row.hora)+'</td></tr>')):'<p>No hay visitas marcadas para esta sucursal en la fecha seleccionada.</p>';
+ }catch(error){
+  if(form.isConnected&&session===token)results.textContent=error.message||'No se pudieron consultar las visitas. Intenta de nuevo.';
+ }finally{button.disabled=false;}
+});
