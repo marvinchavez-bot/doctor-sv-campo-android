@@ -3318,15 +3318,9 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
         if (snap.cuentas.find((c2) => c2.id === snap.actor.cuenta_id)?.cambio_obligatorio) throw Error("Cambia tu contrase\xF1a antes de continuar");
       }
       const result = action === "hubCatalog" ? routeCatalog(snap) : rt.run("api", [token, action, action === "boot" ? { ...data, light: false } : data]);
-      if (["hubOverview", "incidentList"].includes(action)) {
+      if (action === "incidentList") {
         const summary = await request2("doctor_v2_resumen_incidencias_qa", { p_clave, p_datos: {} });
         result.incidentSummary = { rango: summary.rango, casos: summary.casos, consultado_en: summary.consultado_en };
-        if (action === "hubOverview") {
-          result.newToday = summary.casos.nuevas;
-          result.closedToday = summary.casos.finalizadas;
-          result.following = summary.casos.seguimiento;
-          result.reportedToday = summary.casos.total;
-        }
       }
       if (action === "incidentDetail") {
         result.form = cleanIncidentForm(result.form || {});
