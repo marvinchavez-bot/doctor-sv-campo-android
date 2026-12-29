@@ -4404,7 +4404,6 @@ const doctorV2OriginalDecode=spDecode_;spDecode_=function(name,raw){return raw._
       if (r2.closed) window.dispatchEvent(new CustomEvent("doctorWebTrackingClosed", { detail: { sessionId: data.sessionId } }));
       return r2;
     }
-    if (action === "branchVisitMarks") return rpc("doctor_web_visitas_sucursal", { p_token: currentToken, p_sucursal: data.branchId, p_fecha: data.date });
     if (action === "adminLogs") return rpc("doctor_web_auditoria", { p_token: currentToken, ...data });
     if (action === "permissionFileLink") {
       if (typeof data.id !== "string" || !/^PER-[A-Z0-9-]+-\d+$/.test(data.id)) throw Error("Folio de permiso inválido");

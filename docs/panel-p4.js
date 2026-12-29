@@ -150,7 +150,48 @@
  document.getElementById('p4-log-next').hidden=!r.puede_haber_mas;if(!r.rows.some(l=>l.archivado_en&&!l.datos_nuevos))notice('p4-log-status',lastLogs.length+' registros cargados.');}catch(e){notice('p4-log-status',e);}}
  function openAudit(n){const l=lastLogs.find(l=>String(l.numero_log)===String(n));if(!l)return;showModal('Log N.º '+l.numero_log,'<p>'+E(l.fecha+' '+l.hora)+' · America/El_Salvador</p><p>'+E(l.visitador_codigo+' · '+l.visitador_nombre)+'</p><p><strong>Modificado por:</strong> '+E(l.admin_nombre||'Titular / sistema')+'</p><p><strong>Motivo:</strong> '+E(l.motivo)+'</p><div class="p4-diff"><section><h3>Datos anteriores</h3><pre>'+E(l.datos_anteriores?JSON.stringify(l.datos_anteriores,null,2):l.archivado_en?'Detalle archivado en Drive':'Sin datos anteriores')+'</pre></section><section><h3>Datos nuevos</h3><pre>'+E(l.datos_nuevos?JSON.stringify(l.datos_nuevos,null,2):l.archivado_en?'Detalle archivado en Drive':'Sin datos nuevos')+'</pre></section></div>');}
  async function loadSites(){const key='doctorsv.sitios.p68';let cached;try{cached=JSON.parse(localStorage.getItem(key)||'null');}catch{localStorage.removeItem(key);}if(cached?.until>Date.now())return cached.rows;D.setToken(token);const r=await D.rpc('doctor_web_catalogo_sitios',{p_token:token});try{localStorage.setItem(key,JSON.stringify({until:Date.now()+r.cache_seconds*1000,rows:r.rows,version:r.version}));}catch{}return r.rows;}
- function trackingPage(){box(header('Tracking','Sitios verificados de los cinco servicios y recorrido completo.')+'<form id="p4-track-filter" class="p4-filters"><label>Personal<select name="personal" required>'+options()+'</select></label><label>Fecha<input name="fecha" type="date" value="'+today()+'" required></label><button type="submit">Buscar recorrido</button></form><div class="p4-legend">'+Object.entries(colors).filter(([k])=>k!=='Procedimientos').map(([k,c])=>'<span><i style="background:'+c+'"></i>'+serviceNames[k]+'</span>').join('')+'</div><p id="p4-track-status" role="status">Cargando catálogo de sitios…</p><div id="p4-track-map"></div><div id="p4-track-jornada"></div>');
+ function canQueryBranchVisits(){return !window.DoctorAPK&&!window.DoctorAndroid&&['admin','monitoreo'].includes(role());}
+ function branchVisitPanel(){
+  return '<section class="p4-branch-visits"><h2>Visitas por sucursal</h2><form id="p4-branch-visits" class="p4-filters"><label>Sucursal<input name="sucursal" list="p4-branch-options" placeholder="Busca por nombre o código" autocomplete="off" required></label><datalist id="p4-branch-options"></datalist><label>Fecha<input name="fecha" type="date" value="'+today()+'" required></label><button type="submit" disabled>Consultar visitas</button></form><div id="p4-branch-results" aria-live="polite">Cargando sucursales…</div></section>';
+ }
+ async function bindBranchVisits(){
+  const form=document.getElementById('p4-branch-visits');if(!form)return;
+  const input=form.elements.sucursal,date=form.elements.fecha,button=form.querySelector('button'),results=document.getElementById('p4-branch-results'),session=token;
+  const active=()=>form.isConnected&&session===token;
+  const sites=new Map();
+  for(const branch of state.branches||[]){
+   const id=String(branch.key||'').split(':').pop();
+   if(id)sites.set(id,{id,nombre:branch.Nombre,codigo_excel:branch.Codigo});
+  }
+  try{for(const site of await loadSites())sites.set(site.id,site);}catch(error){
+   if(!sites.size){if(active())results.textContent=error.message||'No se pudo cargar el catálogo de sucursales.';return;}
+  }
+  if(!active())return;
+  for(const site of sites.values()){
+   const option=document.createElement('option');
+   option.value=[site.nombre,site.codigo_excel,site.id].filter(Boolean).join(' · ');
+   option.dataset.id=site.id;input.list.append(option);
+  }
+  button.disabled=!sites.size;
+  results.textContent=sites.size?'Selecciona una sucursal y la fecha de la visita.':'No hay sucursales disponibles.';
+  form.oninput=()=>{results.textContent='';};
+  form.onsubmit=async event=>{
+   event.preventDefault();
+   const name=input.value,day=date.value,site=Array.from(input.list.options).find(option=>option.value===name);
+   if(!site){results.textContent='Selecciona una sucursal de la lista.';input.focus();return;}
+   const current=()=>active()&&input.value===name&&date.value===day;
+   button.disabled=true;results.textContent='Consultando visitas…';
+   try{
+    D.setToken(session);
+    const rows=await D.rpc('doctor_web_visitas_sucursal',{p_token:session,p_sucursal:site.dataset.id,p_fecha:day});
+    if(!current())return;
+    results.innerHTML=rows.length?hubTable(['Código','Nombre','Rol','Hora de marcación'],rows.map(row=>'<tr><td>'+E(row.codigo)+'</td><td>'+E(row.nombre)+'</td><td>'+(row.rol==='supervisor'?'Supervisor':'Visitador')+'</td><td>'+E(row.hora)+'</td></tr>')):'<p>No hay visitas marcadas para esta sucursal en la fecha seleccionada.</p>';
+   }catch(error){if(current())results.textContent=error.message||'No se pudieron consultar las visitas.';}
+   finally{button.disabled=false;}
+  };
+ }
+ function trackingPage(){box(header('Tracking','Sitios verificados de los cinco servicios y recorrido completo.')+'<form id="p4-track-filter" class="p4-filters"><label>Personal<select name="personal" required>'+options()+'</select></label><label>Fecha<input name="fecha" type="date" value="'+today()+'" required></label><button type="submit">Buscar recorrido</button></form>'+(canQueryBranchVisits()?branchVisitPanel():'')+'<div class="p4-legend">'+Object.entries(colors).filter(([k])=>k!=='Procedimientos').map(([k,c])=>'<span><i style="background:'+c+'"></i>'+serviceNames[k]+'</span>').join('')+'</div><p id="p4-track-status" role="status">Cargando catálogo de sitios…</p><div id="p4-track-map"></div><div id="p4-track-jornada"></div>');
+ void bindBranchVisits();
  map=L.map('p4-track-map',{preferCanvas:true}).setView([13.78,-88.9],8);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(map);siteLayer=L.layerGroup().addTo(map);mapLayers=L.layerGroup().addTo(map);window.DoctorRoutePainter.viewportVersion(map);
  drawSiteLayer(pageGeneration);notice('p4-track-status','Selecciona personal y fecha y pulsa Buscar recorrido.');
  void window.DoctorWeb30?.context().then(()=>{const select=document.querySelector('#p4-track-filter [name=personal]');if(select){const selected=select.value;select.innerHTML=options();select.value=selected;}}).catch(()=>{});
