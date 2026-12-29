@@ -152,7 +152,7 @@
  async function loadSites(){const key='doctorsv.sitios.p68';let cached;try{cached=JSON.parse(localStorage.getItem(key)||'null');}catch{localStorage.removeItem(key);}if(cached?.until>Date.now())return cached.rows;D.setToken(token);const r=await D.rpc('doctor_web_catalogo_sitios',{p_token:token});try{localStorage.setItem(key,JSON.stringify({until:Date.now()+r.cache_seconds*1000,rows:r.rows,version:r.version}));}catch{}return r.rows;}
  function canQueryBranchVisits(){return !window.DoctorAPK&&!window.DoctorAndroid&&['admin','monitoreo'].includes(role());}
  function branchVisitPanel(){
-  return '<section class="p4-branch-visits"><h2>Visitas por sucursal</h2><form id="p4-branch-visits" class="p4-filters"><label>Sucursal<input name="sucursal" list="p4-branch-options" placeholder="Busca por nombre o código" autocomplete="off" required></label><datalist id="p4-branch-options"></datalist><label>Fecha<input name="fecha" type="date" value="'+today()+'" required></label><button type="submit" disabled>Consultar visitas</button></form><div id="p4-branch-results" aria-live="polite">Cargando sucursales…</div></section>';
+  return '<section class="p4-branch-visits"><h2>Visitas por sucursal</h2><form id="p4-branch-visits" class="p4-filters"><label>Sucursal<input name="sucursal" placeholder="Busca por nombre o código" autocomplete="off" required></label><label>Fecha<input name="fecha" type="date" value="'+today()+'" required></label><button type="submit" disabled>Consultar visitas</button><div id="p4-branch-options" class="p4-branch-options" aria-label="Sucursales encontradas" hidden></div></form><div id="p4-branch-results" aria-live="polite">Cargando sucursales…</div></section>';
  }
  async function bindBranchVisits(){
   const form=document.getElementById('p4-branch-visits');if(!form)return;
@@ -167,27 +167,52 @@
    if(!sites.size){if(active())results.textContent=error.message||'No se pudo cargar el catálogo de sucursales.';return;}
   }
   if(!active())return;
-  for(const site of sites.values()){
-   const option=document.createElement('option');
-   option.value=[site.nombre,site.codigo_excel,site.id].filter(Boolean).join(' · ');
-   option.dataset.id=site.id;input.list.append(option);
+  const options=form.querySelector('#p4-branch-options');
+  const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const catalog=[...sites.values()].map(site=>({
+   id:site.id, name:site.nombre, code:site.codigo_excel||site.id,
+   search:normalize([site.nombre,site.codigo_excel,site.id].join(' '))
+  })).sort((a,b)=>a.name.localeCompare(b.name,'es'));
+  let selected=null,busy=false;
+  function closeOptions(){options.hidden=true;options.replaceChildren();}
+  function search(){
+   closeOptions();
+   if(selected)return;
+   const query=normalize(input.value).trim();
+   if(query.length<2)return;
+   const terms=query.split(/\s+/),matches=catalog.filter(site=>terms.every(term=>site.search.includes(term))).slice(0,6);
+   for(const site of matches){
+    const item=document.createElement('button');
+    item.type='button';item.className='outline';item.textContent=site.name+' · '+site.code;
+    item.onclick=()=>{selected=site;input.value=item.textContent;button.disabled=busy;input.focus();closeOptions();};
+    options.append(item);
+   }
+   if(!matches.length)options.textContent='No se encontraron sucursales.';
+   options.hidden=false;
   }
-  button.disabled=!sites.size;
-  results.textContent=sites.size?'Selecciona una sucursal y la fecha de la visita.':'No hay sucursales disponibles.';
+  results.textContent=sites.size?'Escribe al menos dos caracteres para buscar una sucursal.':'No hay sucursales disponibles.';
+  input.addEventListener('input',()=>{selected=null;button.disabled=true;search();});
+  input.addEventListener('focus',search);
+  form.addEventListener('focusout',event=>{if(event.relatedTarget!==input&&!options.contains(event.relatedTarget))closeOptions();});
+  form.addEventListener('keydown',event=>{
+   if(event.key==='Escape'&&!options.hidden){event.preventDefault();closeOptions();input.focus();closeOptions();}
+   if(event.target===input&&event.key==='ArrowDown'&&!options.hidden){event.preventDefault();options.querySelector('button')?.focus();}
+  });
   form.oninput=()=>{results.textContent='';};
   form.onsubmit=async event=>{
    event.preventDefault();
-   const name=input.value,day=date.value,site=Array.from(input.list.options).find(option=>option.value===name);
+   const name=input.value,day=date.value,site=selected;
    if(!site){results.textContent='Selecciona una sucursal de la lista.';input.focus();return;}
    const current=()=>active()&&input.value===name&&date.value===day;
-   button.disabled=true;results.textContent='Consultando visitas…';
+   if(busy)return;
+   busy=true;button.disabled=true;results.textContent='Consultando visitas…';
    try{
     D.setToken(session);
-    const rows=await D.rpc('doctor_web_visitas_sucursal',{p_token:session,p_sucursal:site.dataset.id,p_fecha:day});
+    const rows=await D.rpc('doctor_web_visitas_sucursal',{p_token:session,p_sucursal:site.id,p_fecha:day});
     if(!current())return;
     results.innerHTML=rows.length?hubTable(['Código','Nombre','Rol','Hora de marcación'],rows.map(row=>'<tr><td>'+E(row.codigo)+'</td><td>'+E(row.nombre)+'</td><td>'+(row.rol==='supervisor'?'Supervisor':'Visitador')+'</td><td>'+E(row.hora)+'</td></tr>')):'<p>No hay visitas marcadas para esta sucursal en la fecha seleccionada.</p>';
    }catch(error){if(current())results.textContent=error.message||'No se pudieron consultar las visitas.';}
-   finally{button.disabled=false;}
+   finally{busy=false;button.disabled=!selected;}
   };
  }
  function trackingPage(){box(header('Tracking','Sitios verificados de los cinco servicios y recorrido completo.')+'<form id="p4-track-filter" class="p4-filters"><label>Personal<select name="personal" required>'+options()+'</select></label><label>Fecha<input name="fecha" type="date" value="'+today()+'" required></label><button type="submit">Buscar recorrido</button></form>'+(canQueryBranchVisits()?branchVisitPanel():'')+'<div class="p4-legend">'+Object.entries(colors).filter(([k])=>k!=='Procedimientos').map(([k,c])=>'<span><i style="background:'+c+'"></i>'+serviceNames[k]+'</span>').join('')+'</div><p id="p4-track-status" role="status">Cargando catálogo de sitios…</p><div id="p4-track-map"></div><div id="p4-track-jornada"></div>');

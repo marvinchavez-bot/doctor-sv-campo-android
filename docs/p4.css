@@ -11,3 +11,7 @@ html.doctor-pearl.theme-dark body #app #content :is(select,option),html.theme-da
 @media(max-width:640px){.p4-diff{grid-template-columns:1fr}.p4-filters{grid-template-columns:1fr 1fr}.p4-filters button{grid-column:1/-1}.p4-table-wrap td,.p4-table-wrap th{padding:10px}.p4-panel input,.p4-panel select,.p4-form input,.p4-form textarea{font-size:16px}}
 html.doctor-pearl.dsv-brand.dsv-dark.theme-dark body #app #content :is(select,option),html.doctor-pearl.dsv-brand.dsv-dark.theme-dark body #modal #modal-body :is(select,option){background:#1e293b!important;background-color:#1e293b!important;color:#f8fafc!important;color-scheme:dark!important;opacity:1!important}
 
+.p4-branch-options{grid-column:1;display:grid;gap:4px;max-height:14rem;overflow:auto;overscroll-behavior:contain;padding:4px;min-width:0}
+.p4-branch-options[hidden]{display:none}
+.p4-branch-options button{grid-column:auto;text-align:start;white-space:normal;overflow-wrap:anywhere;padding:8px 12px}
+@media(max-width:700px){.p4-branch-options{grid-column:1/-1}}
