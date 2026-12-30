@@ -21,20 +21,24 @@ begin
   end if;
   if length(p_motivo)>1000 then raise exception 'Motivo demasiado largo'; end if;
   perform pg_advisory_xact_lock(hashtextextended('doctor_v2.asignaciones_ruta_v77',0));
-  if p_revision is not null then
-    perform 1 from doctor_v2.rutas r join doctor_v2.personal p on p.id=r.asignada_a
-      where p.supervisor_id=p_supervisor and p.rol='visitador' and r.fecha=p_fecha
-      and r.estado not in ('ELIMINADA','CANCELADA') order by r.id for update of r;
-  end if;
   select coalesce(jsonb_agg(jsonb_build_object('id',r.id,'personal',p.id,
-    'nombre',concat_ws(' ',p.nombres,p.apellidos),'estado',r.estado,'version',s.version,'sitios',s.total)
+    'nombre',concat_ws(' ',p.nombres,p.apellidos),'rol',p.rol,'estado',r.estado,'version',s.version,'sitios',s.total)
     order by r.id),'[]'::jsonb) into rutas
   from doctor_v2.rutas r join doctor_v2.personal p on p.id=r.asignada_a
   cross join lateral (
-    select count(*) total,md5(coalesce(jsonb_agg(to_jsonb(rs) order by rs.orden,rs.id)::text,'[]')) version
-    from doctor_v2.ruta_sitios rs where rs.ruta_id=r.id
+    select count(*) total,md5(coalesce(jsonb_agg(to_jsonb(rs) order by rs.orden,rs.id)::text,'[]')) version,
+      min(coalesce(rs.supervisor_id,m.supervisor_id)) supervisor_registrado,
+      count(distinct coalesce(rs.supervisor_id,m.supervisor_id)) supervisores_registrados
+    from doctor_v2.ruta_sitios rs
+    left join doctor_v2.rutas_importacion_v30 m on m.ruta_sitio_id=rs.id
+    where rs.ruta_id=r.id
   ) s
-  where p.supervisor_id=p_supervisor and p.rol='visitador' and r.fecha=p_fecha
+  where r.fecha=p_fecha
+    and (
+      (p.id=p_supervisor and p.rol='supervisor')
+      or (p.rol='visitador' and coalesce(s.supervisor_registrado,p.supervisor_id)=p_supervisor
+          and s.supervisores_registrados<=1)
+    )
     and r.estado not in ('ELIMINADA','CANCELADA');
   revision:=md5(jsonb_build_array(p_supervisor,p_fecha,rutas)::text);
   if p_revision is null then
