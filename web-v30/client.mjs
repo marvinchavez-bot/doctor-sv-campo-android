@@ -42,8 +42,8 @@ function excelDate(value,date1904=false){
  const d=new Date(text+'T00:00:00Z');if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==text)throw Error('La fecha no existe');return text;
 }
 function validateRoute(row,ctx){
- const errors=[];const user=ctx.personal.find(p=>norm(p.id)===row.visitador_id);let matches=ctx.sitios.filter(s=>norm(s.id)===norm(row.sitio_id)||(s.codigos_externos||[]).some(c=>norm(c)===norm(row.sitio_id)));if(matches.length>1&&row.sucursal)matches=matches.filter(s=>norm(s.id)===norm(row.sitio_id)||[s.nombre,...(s.nombres_alias||[])].some(n=>siteName(n)===siteName(row.sucursal)));const site=matches.length===1?matches[0]:null;const sup=ctx.personal.find(p=>norm(p.id)===row.supervisor_id&&p.rol==='supervisor');
- if(matches.length>1)errors.push('Código compartido entre servicios; usa el ID interno: '+matches.map(s=>s.id).join(' / '));
+ const errors=[];const user=ctx.personal.find(p=>norm(p.id)===row.visitador_id);let matches=ctx.sitios.filter(s=>norm(s.id)===norm(row.sitio_id)||(s.codigos_externos||[]).some(c=>norm(c)===norm(row.sitio_id)));const service=siteName(row.servicio);if(service)matches=matches.filter(s=>siteName(s.servicio)===service||(s.servicio==='PROC'&&service==='PROCEDIMIENTOS'));if(matches.length>1&&row.sucursal)matches=matches.filter(s=>norm(s.id)===norm(row.sitio_id)||[s.nombre,...(s.nombres_alias||[])].some(n=>siteName(n)===siteName(row.sucursal)));const site=matches.length===1?matches[0]:null;const sup=ctx.personal.find(p=>norm(p.id)===row.supervisor_id&&p.rol==='supervisor');
+ if(matches.length>1)errors.push('Código compartido entre servicios; completa la columna SERVICIO. Sitios posibles: '+matches.map(s=>s.id).join(' / '));
  else if(!site)errors.push('Código de sucursal inexistente o inactivo');
  else {
   if(row.sucursal&&![site.nombre,...(site.nombres_alias||[])].some(n=>siteName(n)===siteName(row.sucursal)))errors.push('SUCURSAL no corresponde al identificador interno');
@@ -64,10 +64,10 @@ function parseRoutesWorkbook(bytes,ctx){
  const table=window.XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{header:1,defval:'',raw:true,blankrows:true});
  if(!table.length)throw Error('La primera hoja está vacía');const headers=table[0].map(norm);
  for(const h of COLUMNS){if(headers.filter(x=>x===h).length!==1)throw Error('Falta o está duplicada la columna: '+h);}
- const indices=COLUMNS.map(h=>headers.indexOf(h)),rows=[],keys=new Set();
+ const serviceColumn=headers.indexOf("SERVICIO"),indices=COLUMNS.map(h=>headers.indexOf(h)),rows=[],keys=new Set();
  for(let i=1;i<table.length;i++){
   const source=table[i];if(!source.some(v=>String(v??'').trim()))continue;if(rows.length===500)throw Error('Divide el archivo en lotes de hasta 500 filas');
-  const cells=indices.map(j=>source[j]);const row={excelRow:i+1,sitio_id:norm(cells[0]),sucursal:String(cells[1]).trim(),tipo_visita:norm(cells[2]),fecha_visita:'',visitador_id:norm(cells[4]),supervisor_id:norm(cells[5]),errors:[]};
+  const cells=indices.map(j=>source[j]);const row={excelRow:i+1,sitio_id:norm(cells[0]),sucursal:String(cells[1]).trim(),servicio:source[serviceColumn],tipo_visita:norm(cells[2]),fecha_visita:'',visitador_id:norm(cells[4]),supervisor_id:norm(cells[5]),errors:[]};
   try{row.fecha_visita=excelDate(cells[3],wb.Workbook?.WBProps?.date1904===true);}catch(e){row.errors.push(e.message);}
   row.errors.push(...validateRoute(row,ctx));const key=[row.visitador_id,row.fecha_visita,row.sitio_id].join('|');if(keys.has(key))row.errors.push('Sitio repetido para el mismo personal y fecha en este archivo');keys.add(key);rows.push(row);
  }
